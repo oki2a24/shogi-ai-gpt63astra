@@ -1,5 +1,6 @@
 #include "shogi.hpp"
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <memory>
 
@@ -9,10 +10,48 @@ constexpr int MAX_PLY = 128;
 constexpr int INF = MATE + 1;
 constexpr int NEAR_MATE = MATE - MAX_PLY;
 
+enum Bound { NONE, EXACT, LOWER, UPPER };
+
+/// 1局面を16バイトで格納し、同じ索引には深い読みを優先して2局面保持する。
+struct Entry {
+    uint64_t key;
+    Move best;
+    int16_t score, eval;
+    uint8_t depth, bound;
+};
+using Bucket = std::array<Entry, 2>;
+std::vector<Bucket> table(32768);
+
+Entry& probe(uint64_t key) {
+    auto& pair = table[(uint64_t(uint32_t(key))*table.size()) >> 32];
+    if (pair[0].key == key) return pair[0];
+    if (pair[1].key == key) return pair[1];
+    return !pair[0].bound || pair[0].depth <= pair[1].depth ? pair[0] : pair[1];
+}
+
+// 詰みまでの距離だけは根からの深さではなく、その局面を基準に保存する。
+int offset_mate(int score, int ply) {
+    if (score >= NEAR_MATE) return score + ply;
+    if (score <= -NEAR_MATE) return score - ply;
+    return score;
+}
+
+int gain(const Position& p, Move m) {
+    int victim = std::abs(p.board[to(m)]);
+    int v = value(victim) + value(base(victim));
+    if (promotion(m)) {
+        int t = std::abs(p.board[from(m)]);
+        v += value(promote(t)) - value(t);
+    }
+    return v;
+}
+
 /// 一手ごとの局面固有の作業領域。読みの深さに対してスタックを消費しない。
 struct Frame {
     Moves moves;
     Move pv[MAX_PLY];
+    int priority[768];
+    Move killer[2]{};
     int length = 0;
     bool dependent = false;
 };
@@ -27,6 +66,51 @@ class Search {
     bool aborted = false;
     uint64_t nodes = 0;
     Move first = 0;
+    int history[2][89][81]{};
+
+    int priority(const Position& p, Move m, Move preferred, const Frame& f) const {
+        if (m == preferred) return 1000000;
+        if (p.board[to(m)] || promotion(m)) {
+            int attacker = std::abs(p.board[from(m)]);
+            return 100000 + 16*gain(p,m) - (attacker == K ? 0 : value(attacker));
+        }
+        if (m == f.killer[0]) return 60000;
+        if (m == f.killer[1]) return 50000;
+        int score = history[p.side][from(m)][to(m)];
+        int k = p.king[p.side^1], s = to(m);
+        if (k >= 0) {
+            int dist = std::max(std::abs(k/9-s/9), std::abs(k%9-s%9));
+            if (dist <= 2) score += (3-dist)*200;
+        }
+        return score;
+    }
+
+    // 最初の数手で枝が刈れることが多いため、必要になった順に最大値を取り出す。
+    Move next_move(Frame& f, int i) {
+        int top = i;
+        for (int j=i+1; j<f.moves.size; ++j)
+            if (f.priority[j] > f.priority[top]) top = j;
+        std::swap(f.priority[i], f.priority[top]);
+        std::swap(f.moves.data[i], f.moves.data[top]);
+        return f.moves.data[i];
+    }
+
+    void reward(const Position& p, Frame& f, int i, int depth) {
+        Move m = f.moves.data[i];
+        if (m != f.killer[0]) {
+            f.killer[1] = f.killer[0];
+            f.killer[0] = m;
+        }
+        // 直近の成功と失敗を、上限が一定の履歴点に反映する。
+        int bonus = std::min(2000, 12*depth*depth);
+        for (int j=0; j<=i; ++j) {
+            Move q = f.moves.data[j];
+            if (p.board[to(q)] || promotion(q)) continue;
+            int& h = history[p.side][from(q)][to(q)];
+            int delta = j==i ? bonus : -bonus/2;
+            h += delta - h*std::abs(delta)/8192;
+        }
+    }
 
     bool expired() const {
         return stop.load(std::memory_order_relaxed) ||
@@ -72,22 +156,40 @@ class Search {
             beta = std::min(beta, MATE-ply-1);
             if (alpha >= beta) return alpha;
         }
+        const int originalAlpha = alpha;
+        bool pv = beta > alpha+1;
         bool quiet = depth <= 0;
+        int required = std::max(depth, 0);
+        const Entry hit = probe(p.key);
+        bool found = hit.bound && hit.key == p.key;
+        if (found && ply && !pv && hit.depth >= required) {
+            int score = offset_mate(hit.score, -ply);
+            if (hit.bound == EXACT || (hit.bound == LOWER && score >= beta) ||
+                (hit.bound == UPPER && score <= alpha)) return score;
+        }
+        Move preferred = found ? hit.best : 0;
+        if (!ply && first) preferred = first;
+        int eval = found ? hit.eval : check ? 0 : evaluate(p);
         int best = -INF;
+        Move bestMove = 0;
         if (quiet && !check) {
-            best = evaluate(p);
+            best = eval;
             if (best >= beta) return best;
             alpha = std::max(alpha, best);
         }
         if (ply) generate(p, f.moves, quiet);
         if (!f.moves.size) return best == -INF ? ply-MATE : best;
         if (ply >= MAX_PLY || depth <= -14) return evaluate(p);
+        for (int i=0; i<f.moves.size; ++i)
+            f.priority[i] = priority(p, f.moves.data[i], preferred, f);
 
         for (int i=0; i<f.moves.size; ++i) {
-            Move m = f.moves.data[i];
+            Move m = next_move(f,i);
             Position q = p;
             play(q, m);
             bool givesCheck = in_check(q);
+            if (quiet && !check && !givesCheck && eval + gain(p,m) + 270 < alpha)
+                continue;
             auto child = [&](int lo, int hi) {
                 return -visit(q, depth-1, ply+1, -hi, -lo, givesCheck, floor);
             };
@@ -102,14 +204,27 @@ class Search {
             f.dependent |= stack[ply+1].dependent;
             if (score > best) {
                 best = score;
+                bestMove = m;
                 f.pv[0] = m;
                 const Frame& next = stack[ply+1];
                 std::copy_n(next.pv, next.length, f.pv+1);
                 f.length = next.length+1;
                 if (!ply) first = m;
                 alpha = std::max(alpha, best);
-                if (alpha >= beta || best == MATE-ply-1) break;
+                if (alpha >= beta || best == MATE-ply-1) {
+                    if (!quiet && !p.board[to(m)] && !promotion(m))
+                        reward(p, f, i, depth);
+                    break;
+                }
             }
+        }
+        // 千日手や候補手制限に依存する値は他の経路で再利用できない。
+        if (!f.dependent && (ply || limits.allowed.empty())) {
+            Entry& slot = probe(p.key);
+            Bound bound = best >= beta ? LOWER : best <= originalAlpha ? UPPER : EXACT;
+            if (slot.key != p.key || slot.depth <= required || bound == EXACT)
+                slot = {p.key, bestMove, int16_t(offset_mate(best,ply)), int16_t(eval),
+                        uint8_t(required), uint8_t(bound)};
         }
         return best;
     }
@@ -144,8 +259,15 @@ public:
 };
 } // namespace
 
-void resize_hash(int) {}
-void clear_hash() {}
+/// 指定したメガバイト数に合わせて置換表を確保し直す。
+void resize_hash(int mb) {
+    table = std::vector<Bucket>(size_t(std::max(1,mb))*1024*1024/sizeof(Bucket));
+}
+
+/// 新しい対局の開始時に前局の探索結果を破棄する。
+void clear_hash() {
+    std::fill(table.begin(), table.end(), Bucket{});
+}
 
 /// 探索に入る前に許可された合法手を確保し、途中で中止しても必ず一手を返す。
 Result search(const Position& p, const std::vector<Record>& history, const Limits& limits,

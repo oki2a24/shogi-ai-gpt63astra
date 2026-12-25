@@ -121,6 +121,37 @@ void repetition_test() {
     assert(repetition(p, {"5a4a", "5c4c", "4a5a", "4c5c"}, 3) < -29000);
 }
 
+void transposition_test() {
+    // why: 同一局面の再探索では置換表を利用し、前の候補に限定した探索を持ち越さない。
+    Position p = load(START);
+    Limits limits;
+    limits.depth = 4;
+    std::atomic<bool> stop{false};
+    clear_hash();
+    Result cold = search(p, {}, limits, stop);
+    Result warm = search(p, {}, limits, stop);
+    assert(cold.depth == 4 && warm.depth == 4 && warm.nodes < cold.nodes);
+    Move a = find_move(p, "7g7f"), b = find_move(p, "2g2f");
+    limits.allowed = {a == warm.best ? b : a};
+    assert(search(p, {}, limits, stop).best == limits.allowed.front());
+}
+
+void branching_test() {
+    // why: 横歩取りで駒取りや成りを総当たりすると、10万ノードでも3手の反復を終えられない。
+    Position p = load(START);
+    for (auto s : {"7g7f","3c3d","2g2f","8c8d","2f2e","8d8e","6i7h","4a3b",
+                   "2e2d","2c2d","2h2d","8e8f","8g8f","8b8f"})
+        play(p, find_move(p, s));
+    Limits limits;
+    limits.depth = 3;
+    limits.nodes = 100000;
+    std::atomic<bool> stop{false};
+    clear_hash();
+    Result r = search(p, {}, limits, stop);
+    assert(r.depth == 3 && r.nodes <= limits.nodes);
+    assert(find_move(p, usi(r.best)) == r.best);
+}
+
 } // namespace
 
 int main() {
@@ -133,5 +164,7 @@ int main() {
     capture_test();
     resize_hash(2);
     repetition_test();
+    branching_test();
+    transposition_test();
     std::cout << "探索テスト成功\n";
 }
