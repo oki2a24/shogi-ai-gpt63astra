@@ -39,6 +39,12 @@ static void interpose() {
     assert(usi(r.line[1])=="G*5b");
 }
 
+static void repeated_blocks() {
+    // why: 5七の歩を飛車で取れば、合駒は5六から5二まで最大5回。全ての取り返しを読む。
+    auto r=solve("3lkl3/3p1p3/9/5N3/9/9/4p4/4R4/K8 b 2l3n4s4g2br 1",11);
+    assert(r.status==Proof::Mate && r.line.size()<=11 && !r.line.empty());
+}
+
 static void escapes() {
     // why: 王手がない場合と、王手の後に逃げ道がある場合を誤って詰みとしない。
     assert(solve(START,5).status==Proof::Escape);
@@ -56,6 +62,7 @@ static void interrupt() {
 int main() {
     one_move();
     interpose();
+    repeated_blocks();
     escapes();
     interrupt();
     std::cout << "mate: OK\n";

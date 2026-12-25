@@ -38,7 +38,8 @@ struct Solver {
             return memo.status;
 
         Moves moves;
-        generate(p,moves);
+        if (attack) generate_checks(p,moves);
+        else generate(p,moves);
         if (!attack && !moves.size) return Proof::Mate;
         if (!depth) return Proof::Unknown;
 
@@ -50,19 +51,9 @@ struct Solver {
             bool near=std::abs(sq/9-king/9)<=1 && std::abs(sq%9-king%9)<=1;
             return 4*near+2*promotion(m)+(p.board[sq]!=0);
         };
-        int n=0;
-        for (Move m:moves) {
-            if (attack) {
-                Position q=p;
-                play(q,m);
-                if (!in_check(q)) continue;
-            }
-            moves.data[n++]=m;
-        }
-        std::sort(moves.data,moves.data+n,[&](Move a,Move b){ return order(a)>order(b); });
+        std::sort(moves.data,moves.data+moves.size,[&](Move a,Move b){ return order(a)>order(b); });
         Proof status=attack ? Proof::Escape : Proof::Mate;
-        for (int i=0;i<n;++i) {
-            Move m=moves.data[i];
+        for (Move m:moves) {
             Position q=p;
             play(q,m);
             std::vector<Move> child;
