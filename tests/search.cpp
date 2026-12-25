@@ -152,6 +152,37 @@ void branching_test() {
     assert(find_move(p, usi(r.best)) == r.best);
 }
 
+void forced_reply_test() {
+    // why: 金打ちから玉の2通りの応手を追い、3手詰めを深さ2の反復で読み切る。
+    Position p = load("9/8k/6G2/9/9/9/9/9/4K4 b 2G 1");
+    Limits limits;
+    limits.depth = 2;
+    std::atomic<bool> stop{false};
+    clear_hash();
+    Result r = search(p, {}, limits, stop);
+    assert(r.score == MATE-3 && r.pv.size() == 3);
+    for (Move m : r.pv) {
+        assert(find_move(p, usi(m)) == m);
+        play(p, m);
+    }
+    Moves replies;
+    generate(p, replies);
+    assert(in_check(p) && replies.size == 0);
+}
+
+void selective_test() {
+    // why: 静かな分岐を選択的に読み、初期局面で20万ノード以内に7手の反復を終える。
+    Position p = load(START);
+    Limits limits;
+    limits.depth = 7;
+    limits.nodes = 200000;
+    std::atomic<bool> stop{false};
+    clear_hash();
+    Result r = search(p, {}, limits, stop);
+    assert(r.depth == 7 && r.nodes <= limits.nodes);
+    assert(find_move(p, usi(r.best)) == r.best);
+}
+
 } // namespace
 
 int main() {
@@ -166,5 +197,7 @@ int main() {
     repetition_test();
     branching_test();
     transposition_test();
+    forced_reply_test();
+    selective_test();
     std::cout << "探索テスト成功\n";
 }

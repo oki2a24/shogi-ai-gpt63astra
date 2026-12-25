@@ -135,7 +135,7 @@ class Search {
     }
 
     int visit(const Position& p, int depth, int ply, int alpha, int beta,
-              bool check, int floor) {
+              bool check, int floor, int extensions) {
         if (expired()) {
             aborted = true;
             return 0;
@@ -170,6 +170,17 @@ class Search {
         Move preferred = found ? hit.best : 0;
         if (!ply && first) preferred = first;
         int eval = found ? hit.eval : check ? 0 : evaluate(p);
+        // パスを仮定してなお優勢ならその枝を省く。仮想局面より前は千日手に数えない。
+        if (!pv && !check && depth >= 3 && floor < start+ply && eval >= beta &&
+            std::abs(beta) < NEAR_MATE && ply < MAX_PLY) {
+            Position pass = p;
+            pass.side ^= 1;
+            pass.key ^= 1;
+            int reduced = depth - 3 - depth/5;
+            int score = -visit(pass, reduced, ply+1, -beta, 1-beta, false, start+ply+1, extensions);
+            if (aborted) return 0;
+            if (score >= beta && score < NEAR_MATE) return score;
+        }
         int best = -INF;
         Move bestMove = 0;
         if (quiet && !check) {
@@ -180,6 +191,9 @@ class Search {
         if (ply) generate(p, f.moves, quiet);
         if (!f.moves.size) return best == -INF ? ply-MATE : best;
         if (ply >= MAX_PLY || depth <= -14) return evaluate(p);
+        // 少数の王手回避は通常の分岐より先まで追う。長い連続王手は上限で抑える。
+        int extend = check && f.moves.size <= 2 && !quiet && extensions < 3;
+        int nextDepth = depth-1+extend;
         for (int i=0; i<f.moves.size; ++i)
             f.priority[i] = priority(p, f.moves.data[i], preferred, f);
 
@@ -190,15 +204,24 @@ class Search {
             bool givesCheck = in_check(q);
             if (quiet && !check && !givesCheck && eval + gain(p,m) + 270 < alpha)
                 continue;
-            auto child = [&](int lo, int hi) {
-                return -visit(q, depth-1, ply+1, -hi, -lo, givesCheck, floor);
+            auto child = [&](int d, int hi) {
+                return -visit(q, d, ply+1, -hi, -alpha, givesCheck, floor, extensions+extend);
             };
             int score;
-            if (!i) score = child(alpha, beta);
+            if (!i) score = child(nextDepth, beta);
             else {
-                score = child(alpha, alpha+1);
+                // 後順位の静かな手を浅く試し、改善の見込みがあれば本来の深さで再探索する。
+                int reduce = 0;
+                if (depth >= 3 && i >= (pv ? 5 : 3) && !check && !givesCheck &&
+                    !p.board[to(m)] && !promotion(m) && f.priority[i] < 2000) {
+                    reduce = 1 + (i>=12) + (depth>=6) + (i>=32) - (pv && depth>=5);
+                    reduce = std::min(reduce, depth-2);
+                }
+                score = child(nextDepth-reduce, alpha+1);
+                if (!aborted && reduce && score > alpha)
+                    score = child(nextDepth, alpha+1);
                 if (!aborted && score > alpha && score < beta)
-                    score = child(alpha, beta);
+                    score = child(nextDepth, beta);
             }
             if (aborted) return 0;
             f.dependent |= stack[ply+1].dependent;
@@ -245,7 +268,7 @@ public:
         Result result;
         bool check = in_check(p);
         for (int d=1; d<=limits.depth && d<MAX_PLY; ++d) {
-            int score = visit(p, d, 0, -INF, INF, check, 0);
+            int score = visit(p, d, 0, -INF, INF, check, 0, 0);
             if (aborted) break;
             const Frame& f = stack[0];
             result = {first, score, d, nodes, {f.pv, f.pv+f.length}};
