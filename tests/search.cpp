@@ -166,6 +166,23 @@ void slider_defense_test() {
     }
 }
 
+void quiet_depth_test() {
+    // why: 取り合いの途中に保存した値で、次の探索の入口で調べる桂の即詰みを隠さない。
+    Position p=load("6kl1/4S1pn1/9/2P1N4/9/p8/9/9/K8 b BN2p 1");
+    Limits limits;
+    limits.depth=2;
+    limits.allowed={find_move(p,"7d7c+"),find_move(p,"B*9g")};
+    clear_hash();
+    auto r=search(p,{},limits,false);
+    // 角の王手には歩で取るか合駒。いずれも桂打ちを防げない。
+    assert(r.best==limits.allowed[1] && r.score==MATE-3);
+    assert(r.pv.size()==3);
+    for (auto m:r.pv) play(p,find_move(p,usi(m)));
+    Moves replies;
+    generate(p,replies);
+    assert(in_check(p) && !replies.size);
+}
+
 void branching_test() {
     // why: 横歩取りで駒取りや成りを総当たりすると、10万ノードでも3手の反復を終えられない。
     Position p = load(START);
@@ -246,6 +263,7 @@ int main() {
     branching_test();
     slider_defense_test();
     knight_defense_test();
+    quiet_depth_test();
     transposition_test();
     forced_reply_test();
     selective_test();

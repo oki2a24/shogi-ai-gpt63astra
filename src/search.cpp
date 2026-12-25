@@ -212,7 +212,8 @@ class Search {
         const int originalAlpha = alpha;
         bool pv = beta > alpha+1;
         bool quiet = depth <= 0;
-        int required = std::max(depth, 0);
+        // 深さ0では駒打ちの即詰みを調べるため、取り合い途中の値で代用できない。
+        int required = std::max(depth+1, 0);
         const Entry hit = probe(p.key);
         bool found = hit.bound && hit.key == p.key;
         if (found && ply && !pv && hit.depth >= required) {
