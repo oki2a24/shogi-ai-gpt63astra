@@ -110,9 +110,11 @@ def test_clocks():
         ("go btime 60000 wtime 0 byoyomi 250", 0.250),
         ("go btime 60000 wtime 250 binc 1000 winc 1000", 0.250),
         ("go btime 60000 wtime 0 byoyomi 0", 0.100),
+        ("go byoyomi 0", 0.100),
+        ("go btime 60000", 0.100),
     ]:
         start = time.monotonic()
-        move, info = bestmove(command)
+        move, info = bestmove(command, timeout=limit + 0.1)
         elapsed = time.monotonic() - start
         print(f"{command} -> {move}, {elapsed * 1000:.1f} ms")
         assert elapsed < limit and re.fullmatch(MOVE, move)

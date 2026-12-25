@@ -85,6 +85,7 @@ struct Request {
     TimeControl clock;
     Limits limits;
     bool infinite=false, ponder=false, mate=false, restricted=false, depth_set=false;
+    bool clock_set=false;
     int mate_ms=-1;
 };
 
@@ -112,19 +113,26 @@ Request parse_go(const Words& w,const Position& p) {
             if (i+1<w.size() && w[++i]!="infinite") r.mate_ms=number(w[i]);
         } else if (i+1<w.size()) {
             auto& val=w[i+1];
-            if (key=="btime" || key=="wtime") r.clock.remaining[key=="wtime"]=number(val);
-            else if (key=="binc" || key=="winc") r.clock.increment[key=="winc"]=number(val);
-            else if (key=="byoyomi") r.clock.byoyomi=number(val);
-            else if (key=="movetime") r.clock.movetime=number(val);
-            else if (key=="depth") {
+            if (key=="depth") {
                 r.depth_set=true;
                 r.limits.depth=std::max(1,number(val,100));
             } else if (key=="nodes") r.limits.nodes=std::max(1,number(val,2000000000));
-            else continue;
+            else {
+                if (key=="btime" || key=="wtime") r.clock.remaining[key=="wtime"]=number(val);
+                else if (key=="binc" || key=="winc") r.clock.increment[key=="winc"]=number(val);
+                else if (key=="byoyomi") r.clock.byoyomi=number(val);
+                else if (key=="movetime") r.clock.movetime=number(val);
+                else continue;
+                r.clock_set=true;
+            }
             ++i;
         }
     }
-    if (w.size()==1) r.clock.movetime=1000;
+    // 時計の指定があるのに自分の残り時間が省略された場合は0とみなす。
+    if (!r.clock_set && !r.depth_set && !r.limits.nodes) {
+        r.clock.movetime=1000;
+        r.clock_set=true;
+    }
     return r;
 }
 
@@ -163,8 +171,7 @@ std::string think(const Game& game,Request req,Options opt,Clock::time_point sta
     if (req.restricted && limits.allowed.empty()) return "bestmove resign";
     if (!req.restricted && declare_win(p)) return "bestmove win";
     const auto& t=req.clock;
-    bool timed=!req.ponder && !req.infinite &&
-               (t.movetime>=0 || t.remaining[p.side]>=0 || t.byoyomi>0);
+    bool timed=!req.ponder && !req.infinite && req.clock_set;
     if (timed) {
         auto b=budget(t,p.side,game.ply,opt.overhead);
         limits.soft=start+milliseconds(b.soft);
