@@ -134,6 +134,35 @@ class Search {
         return INF;
     }
 
+    // 静止探索の入口で玉頭・腹などへの金銀打ちによる即詰みを確認する。
+    // 自玉が王手されていなければ、空き升への金銀打ちは必ず合法。
+    Move contact_mate(const Position& p, int ply) {
+        int us = p.side, king = p.king[us^1];
+        if (king < 0 || (!p.hand[us][G] && !p.hand[us][S])) return 0;
+        for (int y=std::max(0,king/9-1); y<=std::min(8,king/9+1); ++y) {
+            for (int x=std::max(0,king%9-1); x<=std::min(8,king%9+1); ++x) {
+                int sq = y*9+x;
+                if (p.board[sq] || !attacked(p,sq,us)) continue;
+                for (int t : {G,S}) {
+                    if (!p.hand[us][t]) continue;
+                    Position q = p;
+                    Move m = move(81+t,sq);
+                    play(q,m);
+                    if (!in_check(q)) continue;
+                    if (expired()) {
+                        aborted = true;
+                        return 0;
+                    }
+                    ++nodes;
+                    Moves& replies = stack[ply+1].moves;
+                    generate(q,replies);
+                    if (!replies.size) return m;
+                }
+            }
+        }
+        return 0;
+    }
+
     int visit(const Position& p, int depth, int ply, int alpha, int beta,
               bool check, int floor, int extensions) {
         if (expired()) {
@@ -186,6 +215,14 @@ class Search {
         if (quiet && !check) {
             best = eval;
             if (best >= beta) return best;
+            if (!depth && ply < MAX_PLY) {
+                if (Move mate = contact_mate(p,ply)) {
+                    f.pv[0] = mate;
+                    f.length = 1;
+                    return MATE-ply-1;
+                }
+                if (aborted) return 0;
+            }
             alpha = std::max(alpha, best);
         }
         if (ply) generate(p, f.moves, quiet);

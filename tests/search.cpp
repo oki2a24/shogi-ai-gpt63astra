@@ -183,6 +183,24 @@ void selective_test() {
     assert(find_move(p, usi(r.best)) == r.best);
 }
 
+void defender_test() {
+    // why: 角を取ると次に玉頭の金打ちで即詰みになるため、歩で打ち場所を埋める。
+    Position p = load("3lkl3/3p1p3/4S4/9/9/9/9/7Br/K8 w Gp 1");
+    Limits limits;
+    limits.depth = 1;
+    limits.allowed = {find_move(p, "1h2h"),find_move(p, "P*5b")};
+    Position line = p;
+    play(line, limits.allowed.front());
+    play(line, find_move(line, "G*5b"));
+    Moves replies;
+    generate(line, replies);
+    assert(!replies.size && in_check(line));
+    std::atomic<bool> stop{false};
+    clear_hash();
+    Result r = search(p, {}, limits, stop);
+    assert(r.best == limits.allowed.back() && r.score > -29000);
+}
+
 } // namespace
 
 int main() {
@@ -199,5 +217,6 @@ int main() {
     transposition_test();
     forced_reply_test();
     selective_test();
+    defender_test();
     std::cout << "探索テスト成功\n";
 }
