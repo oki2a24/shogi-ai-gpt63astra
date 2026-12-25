@@ -4,6 +4,7 @@
 #include <set>
 #include <random>
 #include <cstdlib>
+#include <map>
 
 using namespace shogi;
 
@@ -214,8 +215,41 @@ static void test_differential() {
     }
 }
 
-int main() {
+/// 平手からの対局を1手ずつ総当たり法で確認し、検証結果を即座に返す。
+static int replay() {
+    Position p=parse(START);
+    std::map<uint64_t,int> visits{{p.key,1}};
+    std::string text;
+    for (int ply=1;std::cin>>text;++ply) {
+        auto legal=brute_force(p);
+        if (text=="resign" && legal.empty()) {
+            std::cout << "resign" << std::endl;
+            return 0;
+        }
+        if (text=="win" && declare_win(p)) {
+            std::cout << "win" << std::endl;
+            return 0;
+        }
+        Move found=0;
+        for (Move m:legal)
+            if (usi(m)==text) found=m;
+        if (!found) {
+            std::cerr << ply << "手目を受理できません " << text << '\n';
+            return 1;
+        }
+        play(p,found);
+        if (++visits[p.key]==4) {
+            std::cout << "repetition" << std::endl;
+            return 0;
+        }
+        std::cout << "ok" << std::endl;
+    }
+    return 0;
+}
+
+int main(int argc,char** argv) {
     // why: 個別の反則と多数の局面での網羅性を両方検証する。
+    if (argc==2 && std::string(argv[1])=="--replay") return replay();
     test_differential();
     test_start();
     test_drop();
