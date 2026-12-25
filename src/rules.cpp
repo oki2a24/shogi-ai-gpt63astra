@@ -28,6 +28,7 @@ struct Squares {
 struct Tables {
     Squares rays[81][8], jump[2][15][81];
     uint8_t slide[2][15]{}, adjacent[2][15]{};
+    uint16_t nearTypes[2][8]{}, farTypes[2][8]{};
     uint8_t direction[81][81]{};
     uint64_t board[29][81], hand[2][8][18];
 
@@ -66,6 +67,13 @@ struct Tables {
                         knights.sq[knights.count++]=y*9+x;
             }
         }
+        for (int s=0;s<2;++s)
+            for (int d=0;d<8;++d)
+                for (int t=P;t<=D;++t) {
+                    int back=1<<(d^4);
+                    if (adjacent[s][t]&back) nearTypes[s][d]|=1<<t;
+                    if (slide[s][t]&back) farTypes[s][d]|=1<<t;
+                }
         uint64_t state=0x83d54b1438124addULL;
         auto random=[&]() {
             state^=state>>12;
@@ -277,8 +285,47 @@ void play(Position& p,Move m) {
     p.side^=1;
 }
 
-/// 全合法手を生成する。静止探索用は王手中を除いて駒取りと成りに絞る。
-void generate(const Position& p,Moves& out,bool tactical) {
+namespace {
+/// 相手玉に直接利く駒種の集合と、味方の射線を遮っている駒の方向。
+struct CheckMap {
+    uint16_t direct[81]{};
+    uint8_t blocker[81]{};
+    int king;
+
+    /// 相手玉から第一の駒まで直接王手、第二の駒まで開き王手を調べる。
+    CheckMap(const Position& p,const Tables& tab) : king(p.king[p.side^1]) {
+        int s=p.side;
+        auto& knights=tab.jump[s^1][N][king];
+        for (int i=0;i<knights.count;++i) direct[knights.sq[i]]=1<<N;
+        for (int d=0;d<8;++d) {
+            const auto& ray=tab.rays[king][d];
+            int first=-1;
+            for (int i=0;i<ray.count;++i) {
+                int a=ray.sq[i], t=p.board[a]*sign(s);
+                if (first<0) {
+                    direct[a]=i ? tab.farTypes[s][d] : tab.nearTypes[s][d];
+                    if (t<0) break;
+                    if (t>0) first=a;
+                } else if (t) {
+                    if (t>0 && (tab.farTypes[s][d]&(1<<t))) blocker[first]=d+1;
+                    break;
+                }
+            }
+        }
+    }
+
+    /// 盤上の駒が射線から外れる手と、移動後の駒種が直接利く手を通す。
+    bool gives_check(const Position& p,const Tables& tab,Move m) const {
+        int a=from(m), b=to(m);
+        if (blocker[a] && blocker[a]!=tab.direction[king][b]) return true;
+        int t=std::abs(p.board[a]);
+        return direct[b] & (1<<(promotion(m) ? promote(t) : t));
+    }
+};
+
+// 王手のみに絞る場合も、成り・ピン・王手回避・打ち歩詰めの判定は共有する。
+template<bool checks>
+void generate_impl(const Position& p,Moves& out,bool tactical,const CheckMap* map) {
     out.size=0;
     const auto& tab=tables();
     Safety safe(p,tab);
@@ -286,6 +333,10 @@ void generate(const Position& p,Moves& out,bool tactical) {
     tactical=tactical && !safe.checks;
     int pawns=0;
     auto add=[&](Move m) {
+        if constexpr (checks) {
+            // 駒打ちは行き先を走査する段階で絞っている。
+            if (!drop(m) && !map->gives_check(p,tab,m)) return;
+        }
         assert(out.size<int(sizeof(out.data)/sizeof(Move)));
         out.data[out.size++]=m;
     };
@@ -295,6 +346,9 @@ void generate(const Position& p,Moves& out,bool tactical) {
         if (t==P) pawns|=1<<(a%9);
         const auto& stepsTo=tab.jump[s][t][a];
         if (t==K) {
+            if constexpr (checks) {
+                if (!map->blocker[a]) continue;
+            }
             // 移動元の玉を除かないと、その背後のマスに届く飛び駒を見落とす。
             Position q=p;
             q.board[a]=0;
@@ -328,6 +382,9 @@ void generate(const Position& p,Moves& out,bool tactical) {
     for (int t=P;t<=R;++t) {
         if (!p.hand[s][t]) continue;
         for (int b=0;b<81;++b) {
+            if constexpr (checks) {
+                if (!(map->direct[b]&(1<<t))) continue;
+            }
             if (p.board[b] || (safe.checks && !safe.reply[b]) || dead(s,t,b)) continue;
             Move m=move(81+t,b);
             if (t==P) {
@@ -344,6 +401,33 @@ void generate(const Position& p,Moves& out,bool tactical) {
             add(m);
         }
     }
+}
+} // namespace
+
+/// 全合法手を生成する。静止探索用は王手中を除いて駒取りと成りに絞る。
+void generate(const Position& p,Moves& out,bool tactical) {
+    generate_impl<false>(p,out,tactical,nullptr);
+}
+
+/// 合法な王手だけを生成し、候補ごとの局面更新と利き調査を省く。
+void generate_checks(const Position& p,Moves& out) {
+    int k=p.king[p.side^1];
+    out.size=0;
+    if (k<0) return;
+    if (attacked(p,k,p.side)) {
+        // 既に相手玉に利く特殊な入力局面では、利きを残す手も判定する。
+        generate(p,out);
+        int n=0;
+        for (Move m:out) {
+            Position q=p;
+            play(q,m);
+            if (in_check(q)) out.data[n++]=m;
+        }
+        out.size=n;
+        return;
+    }
+    CheckMap map(p,tables());
+    generate_impl<true>(p,out,false,&map);
 }
 
 /// 敵陣内の自駒と持ち駒を数えて入玉宣言の条件を判定する。

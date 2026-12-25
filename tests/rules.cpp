@@ -5,6 +5,7 @@
 #include <random>
 #include <cstdlib>
 #include <map>
+#include <algorithm>
 
 using namespace shogi;
 
@@ -191,8 +192,66 @@ static std::set<Move> brute_force(const Position& p) {
     return result;
 }
 
+static void filter_checks(const Position& p,Moves& all) {
+    generate(p,all);
+    int n=0;
+    for (Move m:all) {
+        auto q=p;
+        play(q,m);
+        if (in_check(q)) all.data[n++]=m;
+    }
+    all.size=n;
+}
+
+static void test_check_moves(const Position& p) {
+    // why: 開き王手・成りで変化する利き・自玉への王手を解く逆王手を落とさない。
+    Moves expected, checks;
+    filter_checks(p,expected);
+    generate_checks(p,checks);
+    assert(std::is_permutation(expected.begin(),expected.end(),checks.begin(),checks.end()));
+}
+
+static void bench_checks() {
+    // why: 同一の局面群で両方式を照合してから、局面の準備と照合を除いた生成時間を測る。
+    std::mt19937 random(3413);
+    std::vector<Position> positions;
+    for (int game=0;game<300;++game) {
+        Position p=parse(START);
+        for (int ply=0;ply<300;++ply) {
+            Moves list;
+            generate(p,list);
+            if (!list.size) break;
+            test_check_moves(p);
+            positions.push_back(p);
+            play(p,list.data[random()%list.size]);
+        }
+    }
+    std::cout << "乱数棋譜 " << positions.size() << "局面を各3巡\n";
+    for (auto generator:{filter_checks,generate_checks}) {
+        int64_t total=0;
+        auto start=Clock::now();
+        for (int pass=0;pass<3;++pass) {
+            for (auto& p:positions) {
+                Moves list;
+                generator(p,list);
+                total+=list.size;
+            }
+        }
+        auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-start);
+        std::cout << (generator==filter_checks ? "全合法手から抽出 " : "王手専用 ")
+                  << ns.count()/(3.0*positions.size()) << " ns/局面、王手 " << total << "手\n";
+    }
+}
+
 static void test_differential() {
     // why: 長距離のピンや合駒など平手の浅い探索で出ない条件を、全マス総当たりと照合する。
+    for (auto s:{"4k4/9/9/4G4/4R4/9/9/9/K8 b PLNSGBR 1",
+                 "4k4/9/9/4K4/4L4/9/9/9/9 b P 1",
+                 "4k4/9/9/3+R5/9/9/9/9/9 b RBG 1",
+                 "9/9/9/3+R5/9/9/9/9/K8 b RBG 1",
+                 "3lkl3/3p1p3/4G4/9/9/9/9/9/K8 b P 1",
+                 "4k4/9/4R4/9/9/9/9/9/K8 b PLNS 1"})
+        test_check_moves(parse(s));
     std::mt19937 random(271828);
     for (int game=0;game<8;++game) {
         auto p=parse(START);
@@ -202,6 +261,7 @@ static void test_differential() {
             generate(p,list);
             assert(list.size==int(expected.size()));
             assert((std::set<Move>(list.begin(),list.end())==expected));
+            test_check_moves(p);
             bool check=threatened(p,p.side);
             assert(in_check(p)==check);
             Moves captures;
@@ -250,6 +310,10 @@ static int replay() {
 int main(int argc,char** argv) {
     // why: 個別の反則と多数の局面での網羅性を両方検証する。
     if (argc==2 && std::string(argv[1])=="--replay") return replay();
+    if (argc==2 && std::string(argv[1])=="--bench-checks") {
+        bench_checks();
+        return 0;
+    }
     test_differential();
     test_start();
     test_drop();

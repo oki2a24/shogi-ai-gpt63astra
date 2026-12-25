@@ -47,6 +47,7 @@ std::string usi(Move);
 bool in_check(const Position&);
 bool attacked(const Position&, int square, int by_side);
 void generate(const Position&, Moves&, bool tactical=false);
+void generate_checks(const Position&, Moves&);
 void play(Position&, Move);
 bool declare_win(const Position&);
 
