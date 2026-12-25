@@ -134,29 +134,53 @@ class Search {
         return INF;
     }
 
-    // 静止探索の入口で玉頭・腹などへの金銀打ちによる即詰みを確認する。
-    // 自玉が王手されていなければ、空き升への金銀打ちは必ず合法。
-    Move contact_mate(const Position& p, int ply) {
+    // 合駒できない駒打ちに絞る。接触王手には支えが必要だが、桂なら玉で取れない。
+    Move drop_mate(const Position& p, int ply) {
         int us = p.side, king = p.king[us^1];
-        if (king < 0 || (!p.hand[us][G] && !p.hand[us][S])) return 0;
-        for (int y=std::max(0,king/9-1); y<=std::min(8,king/9+1); ++y) {
-            for (int x=std::max(0,king%9-1); x<=std::min(8,king%9+1); ++x) {
-                int sq = y*9+x;
-                if (p.board[sq] || !attacked(p,sq,us)) continue;
-                for (int t : {G,S}) {
-                    if (!p.hand[us][t]) continue;
-                    Position q = p;
+        if (king < 0) return 0;
+        const auto& hand = p.hand[us];
+        auto mates = [&](Move m) {
+            if (expired()) {
+                aborted = true;
+                return false;
+            }
+            Position q = p;
+            play(q, m);
+            ++nodes;
+            Moves& replies = stack[ply+1].moves;
+            generate(q, replies);
+            return !replies.size;
+        };
+        int x = king%9, y = king/9;
+        int rank = y + 2*sign(us);
+        if (hand[N] && unsigned(rank)<9) {
+            for (int file : {x-1,x+1}) {
+                if (unsigned(file)>=9) continue;
+                int sq = rank*9+file;
+                Move m = move(81+N,sq);
+                if (!p.board[sq] && mates(m)) return m;
+            }
+        }
+        if (!(hand[G] || hand[S] || hand[R] || hand[B] || hand[L])) return 0;
+        for (int dy=-1; dy<=1; ++dy) {
+            if (unsigned(y+dy)>=9) continue;
+            for (int dx=-1; dx<=1; ++dx) {
+                if (unsigned(x+dx)>=9) continue;
+                int sq = king+dy*9+dx;
+                if (p.board[sq]) continue;
+                bool diagonal = dx && dy;
+                int front = dy*sign(us);
+                int slider = diagonal ? B : R;
+                // 同じマスへの接触王手はどの駒も合駒不能だが、逃げ道への利きは異なる。
+                int gold = (!diagonal || front==1) && hand[G] ? G : 0;
+                int silver = (diagonal || front==1) && hand[S] ? S : 0;
+                int lance = !dx && front==1 && hand[L] ? L : 0;
+                if (!hand[slider] && !gold && !silver && !lance) continue;
+                if (!attacked(p,sq,us)) continue;
+                for (int t : {gold,silver,hand[slider] ? slider : 0,lance}) {
+                    if (!t) continue;
                     Move m = move(81+t,sq);
-                    play(q,m);
-                    if (!in_check(q)) continue;
-                    if (expired()) {
-                        aborted = true;
-                        return 0;
-                    }
-                    ++nodes;
-                    Moves& replies = stack[ply+1].moves;
-                    generate(q,replies);
-                    if (!replies.size) return m;
+                    if (mates(m)) return m;
                 }
             }
         }
@@ -216,7 +240,7 @@ class Search {
             best = eval;
             if (best >= beta) return best;
             if (!depth && ply < MAX_PLY) {
-                if (Move mate = contact_mate(p,ply)) {
+                if (Move mate = drop_mate(p,ply)) {
                     f.pv[0] = mate;
                     f.length = 1;
                     return MATE-ply-1;

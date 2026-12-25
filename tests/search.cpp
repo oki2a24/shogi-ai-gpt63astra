@@ -136,6 +136,36 @@ void transposition_test() {
     assert(search(p, {}, limits, stop).best == limits.allowed.front());
 }
 
+void knight_defense_test() {
+    // why: 飛車を取ると桂打ちの即詰み。読みの境界でも玉の逃げ道を作る歩を優先する。
+    Position p=load("7lk/7np/9/9/9/p8/R8/9/K8 w N 1");
+    Limits limits;
+    limits.depth=1;
+    limits.allowed={find_move(p,"9f9g"),find_move(p,"1b1c")};
+    Result r=search(p,{},limits,false);
+    assert(usi(r.best)=="1b1c");
+}
+
+void slider_defense_test() {
+    // why: 飛角香の接触王手は合駒ができない。駒得を諦めて打ち場所を塞ぐ必要がある。
+    for (auto t:{"R","B","L"}) {
+        bool bishop=std::string(t)=="B";
+        std::string board=bishop ? "3lkn3/3pp4" : "3lkl3/3p1p3";
+        Position p=load(board+"/4S4/9/9/p8/R8/9/K8 w "+t+"g 1");
+        Limits limits;
+        limits.depth=1;
+        limits.allowed={find_move(p,"9f9g"),find_move(p,bishop ? "G*4b" : "G*5b")};
+        Position q=p;
+        play(q,limits.allowed[0]);
+        play(q,find_move(q,std::string(t)+(bishop ? "*4b" : "*5b")));
+        Moves replies;
+        generate(q,replies);
+        assert(in_check(q) && !replies.size);
+        Result r=search(p,{},limits,false);
+        assert(r.best==limits.allowed[1]);
+    }
+}
+
 void branching_test() {
     // why: 横歩取りで駒取りや成りを総当たりすると、10万ノードでも3手の反復を終えられない。
     Position p = load(START);
@@ -214,6 +244,8 @@ int main() {
     resize_hash(2);
     repetition_test();
     branching_test();
+    slider_defense_test();
+    knight_defense_test();
     transposition_test();
     forced_reply_test();
     selective_test();
