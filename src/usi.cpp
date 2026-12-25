@@ -195,7 +195,7 @@ std::string think(const Game& game,Request req,Options opt,Clock::time_point sta
         auto slice=timed ? std::min(milliseconds(60),
             duration_cast<milliseconds>((limits.soft-start)/20)) : milliseconds(60);
         if (slice.count()>0) {
-            auto proof=solve_mate(p,7,start+slice,stop);
+            auto proof=solve_mate(p,7,start+slice,stop,game.history);
             if (proof.status==Proof::Mate) {
                 int plies=int(proof.line.size());
                 result={proof.line.front(),MATE-plies,plies,proof.nodes,proof.line};

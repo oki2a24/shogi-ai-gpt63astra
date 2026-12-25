@@ -1,6 +1,7 @@
 #include "mate.hpp"
 #include <algorithm>
 #include <cstdlib>
+#include <unordered_map>
 
 namespace shogi {
 namespace {
@@ -16,6 +17,7 @@ struct Solver {
     Clock::time_point deadline;
     const std::atomic<bool>& stop;
     std::vector<Reject> table;
+    std::vector<uint64_t> blocked;
     uint64_t nodes=0;
     bool aborted=false;
 
@@ -28,6 +30,9 @@ struct Solver {
     Proof visit(const Position& p, int depth, bool attack, std::vector<Move>& line) {
         if (expired()) return Proof::Unknown;
         ++nodes;
+        // 手順中の循環と実戦の4回目は、先の詰みを保証できない。
+        if (std::find(blocked.begin(),blocked.end(),p.key)!=blocked.end())
+            return Proof::Unknown;
         auto& memo=table[(p.key>>1)&(table.size()-1)];
         if (memo.key==p.key && memo.depth && (memo.status==Proof::Escape || memo.depth>=depth))
             return memo.status;
@@ -61,7 +66,9 @@ struct Solver {
             Position q=p;
             play(q,m);
             std::vector<Move> child;
+            blocked.push_back(p.key);
             Proof result=visit(q,depth-1,!attack,child);
+            blocked.pop_back();
             if (aborted) return Proof::Unknown;
             if (result==Proof::Mate) {
                 if (attack || child.size()+1>line.size()) {
@@ -84,9 +91,13 @@ struct Solver {
 
 /// 奇数手で反復し、全合法応手への詰みが確認できた手順だけを返す。
 MateResult solve_mate(const Position& p, int depth, Clock::time_point deadline,
-                      const std::atomic<bool>& stop) {
-    if (stop || Clock::now()>=deadline || p.king[p.side^1]<0) return {};
-    Solver solver{deadline,stop,std::vector<Reject>(depth<=5 ? 2048 : 65536)};
+                      const std::atomic<bool>& stop, const std::vector<Record>& history) {
+    if (depth<1 || stop || Clock::now()>=deadline || p.king[p.side^1]<0) return {};
+    Solver solver{deadline,stop,std::vector<Reject>(depth<=5 ? 2048 : 65536),{}};
+    solver.blocked.reserve(depth+1);
+    std::unordered_map<uint64_t,int> counts;
+    for (const Record& record:history)
+        if (++counts[record.key]==3) solver.blocked.push_back(record.key);
     MateResult result;
     for (int d=1;d<=depth;d+=2) {
         result.status=solver.visit(p,d,true,result.line);

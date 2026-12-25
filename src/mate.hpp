@@ -13,5 +13,5 @@ struct MateResult {
 };
 
 MateResult solve_mate(const Position&, int depth, Clock::time_point deadline,
-                      const std::atomic<bool>& stop);
+                      const std::atomic<bool>& stop, const std::vector<Record>& history={});
 }

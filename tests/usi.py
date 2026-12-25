@@ -101,6 +101,15 @@ def test_mate():
     assert until("checkmate ")[-1] == "checkmate nomate"
 
 
+def test_mate_repetition():
+    """先行する詰み探索も対局の履歴を考慮する。"""
+    # why: 4d5dで同一局面4回目になるため、その先の金打ちを詰みとしてはいけない。
+    send("position sfen 3lk4/3p1p3/9/4R2N1/9/9/9/9/K8 w G 1 moves "
+         "5a4a 5d4d 4a5a 4d5d 5a4a 5d4d 4a5a 4d5d 5a4a 5d4d 4a5a")
+    move, info = bestmove("go movetime 200")
+    assert not any("score mate " in line and " pv 4d5d" in line for line in info), (move, info)
+
+
 def test_clocks():
     """固定・秒読み・加算・使い切りの時計で応答までの実時間を測る。"""
     # why: 後手で先手の時計が長い場合や持ち時間ゼロのときにも応答を保証する。
@@ -152,6 +161,7 @@ if __name__ == "__main__":
             test_handshake()
             test_input()
             test_mate()
+            test_mate_repetition()
             test_clocks()
             test_async()
             send("quit")
