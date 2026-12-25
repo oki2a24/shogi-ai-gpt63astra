@@ -1,0 +1,137 @@
+#include "shogi.hpp"
+#include <algorithm>
+#include <cassert>
+#include <iostream>
+
+using namespace shogi;
+
+namespace {
+
+Position load(const std::string& sfen) {
+    Position p;
+    if (!parse_sfen(sfen, p)) {
+        std::cerr << "不正なテスト局面 " << sfen << '\n';
+        std::abort();
+    }
+    return p;
+}
+
+Move find_move(const Position& p, const std::string& text) {
+    Moves moves;
+    generate(p, moves);
+    for (Move m : moves)
+        if (usi(m) == text) return m;
+    std::cerr << "テスト手順に非合法手 " << text << '\n';
+    std::abort();
+}
+
+void interrupt_test() {
+    // why: 思考時間がない場合も探索の未完了を投了と取り違えない。
+    Position p = load(START);
+    Limits limits;
+    limits.allowed = {find_move(p, "7g7f")};
+    std::atomic<bool> stop{true};
+    Result r = search(p, {}, limits, stop);
+    assert(r.best == limits.allowed.front() && r.nodes == 0);
+    stop = false;
+    limits.hard = Clock::now();
+    r = search(p, {}, limits, stop);
+    assert(r.best == limits.allowed.front() && r.nodes == 0);
+    limits.hard = Clock::time_point::max();
+    limits.nodes = 53;
+    r = search(p, {}, limits, stop);
+    assert(r.best == limits.allowed.front());
+    assert(r.nodes > 0 && r.nodes <= limits.nodes);
+}
+
+void pv_test() {
+    // why: 読み筋は合法手列であり、中断時は直近の完了した反復を採用する。
+    Position p = load(START);
+    Limits limits;
+    limits.depth = 5;
+    std::atomic<bool> stop{false};
+    int depth = 0;
+    Move last = 0;
+    auto report = [&](const Result& r) {
+        assert(r.depth > depth);
+        depth = r.depth;
+        assert(!r.pv.empty() && r.best == r.pv.front());
+        last = r.best;
+        Position q = p;
+        for (Move m : r.pv) {
+            assert(find_move(q, usi(m)) == m);
+            play(q, m);
+        }
+        if (depth == 3) stop = true;
+    };
+    Result r = search(p, {{p.key, false}}, limits, stop, report);
+    assert(depth == 3 && r.depth == depth && r.best == last);
+}
+
+void mate_test() {
+    // why: 金打ちによる即詰みを駒得より優先し、詰まされた側には手を返さない。
+    Position p = load("8k/9/7G1/9/9/9/9/9/4K4 b G 1");
+    Limits limits;
+    limits.depth = 2;
+    std::atomic<bool> stop{false};
+    Result r = search(p, {}, limits, stop);
+    assert(r.score == MATE-1 && drop(r.best));
+    play(p, r.best);
+    Moves replies;
+    generate(p, replies);
+    assert(in_check(p) && replies.size == 0);
+    r = search(p, {}, limits, stop);
+    assert(!r.best && r.score == -MATE);
+}
+
+void capture_test() {
+    // why: 直後に取り返される歩よりも、ただで取れる飛車を選ぶ。
+    Position p = load("8k/9/9/5s3/1r2Rp3/9/9/9/4K4 b - 1");
+    Limits limits;
+    limits.depth = 2;
+    limits.allowed = {find_move(p, "5e4e"), find_move(p, "5e8e")};
+    std::atomic<bool> stop{false};
+    Result r = search(p, {}, limits, stop);
+    assert(usi(r.best) == "5e8e");
+}
+
+int repetition(Position p, const std::vector<std::string>& cycle, int rounds) {
+    std::vector<Record> history{{p.key, in_check(p)}};
+    for (int i=0; i < rounds*4-1; ++i) {
+        play(p, find_move(p, cycle[i%4]));
+        history.push_back({p.key, in_check(p)});
+    }
+    Limits limits;
+    limits.allowed = {find_move(p, cycle[3])};
+    limits.depth = 1;
+    std::atomic<bool> stop{false};
+    Result r = search(p, history, limits, stop);
+    assert(r.best == limits.allowed.front());
+    return r.score;
+}
+
+void repetition_test() {
+    // why: 3回目は駒損を維持し、4回目に初めて通常の千日手を引き分けとする。
+    Position p = load("4k4/9/9/1R7/9/9/9/9/4K4 b - 1");
+    std::vector<std::string> moves{"5i4i", "5a4a", "4i5i", "4a5a"};
+    assert(repetition(p, moves, 2) < 0);
+    assert(repetition(p, moves, 3) == 0);
+    // why: 同じ局面の4回目が連続王手なら王手をかけた側の負けになる。
+    p = load("4k4/9/4R4/9/9/9/9/9/4K4 w - 1");
+    assert(repetition(p, {"5a4a", "5c4c", "4a5a", "4c5c"}, 3) < -29000);
+}
+
+} // namespace
+
+int main() {
+    // why: ハッシュ表の再確保、初期化、複数回の探索を実際の手順で検証する。
+    resize_hash(1);
+    interrupt_test();
+    pv_test();
+    clear_hash();
+    mate_test();
+    capture_test();
+    resize_hash(2);
+    repetition_test();
+    std::cout << "探索テスト成功\n";
+}
