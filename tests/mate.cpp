@@ -45,6 +45,25 @@ static void repeated_blocks() {
     assert(r.status==Proof::Mate && r.line.size()<=11 && !r.line.empty());
 }
 
+static void third_occurrence() {
+    // why: 現局面の出現は3回目まで合法。過去の千日手判定が根の詰みを妨げてはいけない。
+    Position p;
+    assert(parse_sfen("3lkl2g/3p1p3/4S4/9/9/9/9/9/K8 b G 1",p));
+    std::vector<Record> history{{p.key,false}};
+    for (int i=0;i<2;++i) {
+        for (const char* text:{"9i8i","1a2a","8i9i","2a1a"}) {
+            Moves moves;
+            generate(p,moves);
+            auto found=std::find_if(moves.begin(),moves.end(),[&](Move m){return usi(m)==text;});
+            assert(found!=moves.end());
+            play(p,*found);
+            history.push_back({p.key,in_check(p)});
+        }
+    }
+    auto r=solve_mate(p,1,Clock::time_point::max(),false,history);
+    assert(r.status==Proof::Mate && usi(r.line.front())=="G*5b");
+}
+
 static void escapes() {
     // why: 王手がない場合と、王手の後に逃げ道がある場合を誤って詰みとしない。
     assert(solve(START,5).status==Proof::Escape);
@@ -63,6 +82,7 @@ int main() {
     one_move();
     interpose();
     repeated_blocks();
+    third_occurrence();
     escapes();
     interrupt();
     std::cout << "mate: OK\n";

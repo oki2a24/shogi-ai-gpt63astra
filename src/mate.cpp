@@ -87,8 +87,11 @@ MateResult solve_mate(const Position& p, int depth, Clock::time_point deadline,
     Solver solver{deadline,stop,std::vector<Reject>(depth<=5 ? 2048 : 65536),{}};
     solver.blocked.reserve(depth+1);
     std::unordered_map<uint64_t,int> counts;
-    for (const Record& record:history)
-        if (++counts[record.key]==3) solver.blocked.push_back(record.key);
+    // 履歴末尾はこれから調べる根そのもの。子に進む時点でblockedに追加する。
+    for (size_t i=0;i+1<history.size();++i) {
+        uint64_t key=history[i].key;
+        if (++counts[key]==3) solver.blocked.push_back(key);
+    }
     MateResult result;
     for (int d=1;d<=depth;d+=2) {
         result.status=solver.visit(p,d,true,result.line);
