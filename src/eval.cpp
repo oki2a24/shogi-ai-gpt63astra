@@ -41,6 +41,7 @@ int positional(int t, int y, int x) {
 /// 利きの終点、走り駒の最大歩数、玉との距離と配置点を初期化時に計算する。
 struct Tables {
     Steps steps[2][D+1][81]{};
+    uint8_t check_drop[2][81][8]{};
     uint8_t length[81][8]{};
     uint8_t distance[82][81]{};
     int16_t points[2][D+1][81]{};
@@ -81,6 +82,19 @@ struct Tables {
                         break;
                     }
                 }
+                // 近接王手となる駒種を玉の周囲の空きマスごとにまとめる。
+                // 歩は二歩や打ち歩詰めの可能性があるため加点しない。
+                const auto& ring=steps[c][K][s];
+                for (int i=0; i<ring.count; ++i) {
+                    int a=ring.sq[i];
+                    bool diagonal=a%9!=x && a/9!=y;
+                    bool front=(a/9-y)*sign(c)<0;
+                    int mask=1<<(diagonal ? B : R);
+                    if (!diagonal || front) mask|=1<<G;
+                    if (diagonal || front) mask|=1<<S;
+                    if (!diagonal && front) mask|=1<<L;
+                    check_drop[c][s][i]=mask;
+                }
             }
         }
     }
@@ -109,7 +123,7 @@ int safety(const Position& p, int c, const uint8_t control[][81], int phase) {
     if (k<0) return 0;
     int rank=c ? 8-k/9 : k/9;
     int shelter=std::abs(k%9-4)*12 - std::max(0,7-rank)*25;
-    int pressure=0, guarded=0;
+    int pressure=0, guarded=0, exits=0, drops=0;
     const auto& ring=tables.steps[c][K][k];
     for (int i=0; i<ring.count; ++i) {
         int s=ring.sq[i];
@@ -117,11 +131,32 @@ int safety(const Position& p, int c, const uint8_t control[][81], int phase) {
         int theirs=control[c^1][s];
         guarded += ours>0;
         if (theirs) {
+            if (!ours && !p.board[s]) drops |= tables.check_drop[c][k][i];
             pressure += 8 + (theirs>ours ? 12 : 0) + (theirs>1 ? 14 : 0);
             if (sign(c)*p.board[s]<0) pressure += 14;
+        } else if (!p.board[s]) ++exits;
+    }
+    const auto& hand=p.hand[c^1];
+    int threat=0;
+    if (drops) {
+        for (int t=L; t<=R; ++t)
+            if ((drops&(1<<t)) && hand[t]) {
+                threat=26 + 19*std::max(0,2-exits);
+                break;
+            }
+    }
+    // 桂の王手は玉から離れているため、攻め方の利きがない場所にも打てる。
+    if (hand[N]) {
+        const auto& checks=tables.steps[c][N][k];
+        for (int i=0; i<checks.count; ++i) {
+            int s=checks.sq[i];
+            if (!p.board[s] && !control[c][s]) {
+                threat+=16 + 8*std::max(0,2-exits);
+                break;
+            }
         }
     }
-    return shelter*(32-phase)/32 + guarded*6 - pressure*(16+phase)/16;
+    return shelter*(32-phase)/32 + guarded*6 - pressure*(16+phase)/16 - threat;
 }
 }
 

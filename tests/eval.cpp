@@ -87,6 +87,44 @@ void diagonal() {
     assert(evaluate(p) > closed);
 }
 
+int gain(Position p, int t) {
+    int before=evaluate(p);
+    ++p.hand[BLACK][t];
+    return evaluate(p)-before;
+}
+
+void supported_drop() {
+    // why: ５二の金打ちを支える金があるとき、持ち金は通常の駒価値以上に利く。
+    auto p=kings();
+    p.hand[WHITE][B]=2;
+    p.hand[WHITE][R]=2;
+    p.board[22]=G;
+    auto distant=p;
+    distant.board[22]=0;
+    distant.board[26]=G;
+    assert(gain(p,G)>gain(distant,G));
+}
+
+void escape_routes() {
+    // why: ５二飛打に４一・６一へ逃げられるか、自分の香で塞がっているかを区別する。
+    auto p=kings();
+    p.board[22]=G;
+    p.board[3]=p.board[5]=-L;
+    auto open=p;
+    open.board[3]=open.board[5]=0;
+    open.board[0]=open.board[8]=-L;
+    assert(gain(p,R)>gain(open,R));
+}
+
+void knight_drop() {
+    // why: ４三・６三に桂を打っても歩で取られるなら、安全な桂王手の価値はない。
+    auto p=kings();
+    p.board[10]=p.board[16]=-P;
+    auto defended=kings();
+    defended.board[12]=defended.board[14]=-P;
+    assert(gain(p,N)>gain(defended,N));
+}
+
 void one_king() {
     // why: 片玉の詰将棋で自玉の座標がない場合も通常評価の範囲に収める。
     auto p = kings();
@@ -103,6 +141,9 @@ int main() {
     castle();
     attack();
     diagonal();
+    supported_drop();
+    escape_routes();
+    knight_drop();
     one_king();
     std::cout << "評価テスト OK\n";
 }
