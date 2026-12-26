@@ -100,6 +100,37 @@ class Client(unittest.TestCase):
         self.send('position sfen K8/LLLLSSSSG/4G4/9/9/9/9/9/8k b 2RB3P 1\ngo depth 1')
         self.assertEqual(self.until('bestmove ')[-1], 'bestmove win')
 
+    def test_mate(self):
+        """詰将棋の解答、不詰、通常対局での詰み読みを区別する。"""
+        # why: 通常のbestmoveや未証明の詰みを詰将棋の解答として返すとGUIが誤動作する。
+        self.ready()
+        self.send('position startpos\ngo mate 200')
+        self.assertEqual(self.until('checkmate ', 0.6)[-1], 'checkmate nomate')
+        puzzle = '3lkl3/3p1p3/4b4/3NR4/9/9/9/9/K8 b l 1'
+        self.send('position sfen '+puzzle+'\ngo mate infinite')
+        line = self.until('checkmate ', 1)[-1].split()[1:]
+        self.assertEqual(len(line), 3)
+        p = Position(puzzle)
+        for i, m in enumerate(line):
+            p = p.play(m)
+            if i % 2 == 0:
+                self.assertTrue(p.checked())
+        self.assertTrue(p.lost())
+        self.send('go movetime 300')
+        report = self.until('bestmove ')
+        self.assertIn(' score mate 3 ', report[-2])
+        self.assertEqual(report[-1], 'bestmove '+line[0])
+        self.send('go searchmoves 9i8i movetime 60')
+        self.assertEqual(self.until('bestmove ')[-1], 'bestmove 9i8i')
+
+    def test_abort_mate(self):
+        """詰み探索に対する中断指示が速やかに届くことを確かめる。"""
+        # why: 王手が多い局面の中断時に誤った不詰を報告しない。
+        self.ready()
+        self.send('position sfen 4k4/9/9/9/9/9/9/9/K8 b RBSGrbsg 1')
+        self.send('go mate infinite\nstop')
+        self.assertEqual(self.until('checkmate ', 0.5)[-1], 'checkmate timeout')
+
     def test_clock(self):
         """固定、秒読み、加算の時間と即時応答を検査する。"""
         # why: 後手番で先手の持ち時間を使ったり、使い切りを無制限と誤認しない。

@@ -1,4 +1,5 @@
 #include "control.h"
+#include "mate.h"
 #include <algorithm>
 #include <charconv>
 #include <iostream>
@@ -116,6 +117,19 @@ class Engine {
         Limits limits;
         limits.depth=order.depth;
         limits.nodes=order.nodes;
+        if (order.timed && !order.ponder && !order.infinite) {
+            auto [target,maximum]=allocate(order,pos.turn,game.ply,overhead);
+            limits.soft=start+milliseconds(target);
+            limits.hard=start+milliseconds(maximum);
+        }
+        if (order.mate) {
+            auto result=prove(pos,game.past,limits.hard,cancel);
+            if (result.verdict==Verdict::Pending) return "checkmate timeout";
+            if (result.verdict==Verdict::Escaped) return "checkmate nomate";
+            std::string reply="checkmate";
+            for (Move m:result.pv) reply+=" "+notation(m);
+            return reply;
+        }
         if (order.restricted) {
             List valid;
             legal(pos,valid);
@@ -124,10 +138,19 @@ class Engine {
             if (limits.allowed.empty()) return "bestmove resign";
         } else if (canDeclare(pos)) return "bestmove win";
 
-        if (order.timed && !order.ponder && !order.infinite) {
-            auto [target,maximum]=allocate(order,pos.turn,game.ply,overhead);
-            limits.soft=start+milliseconds(target);
-            limits.hard=start+milliseconds(maximum);
+        // 実戦では通常探索の予算を確保する。手数・ノード・候補指定のある解析は除く。
+        if (!order.restricted && !order.nodes && order.depth==96 && limits.soft!=Clock::time_point::max()) {
+            auto slice=std::min(milliseconds(80),duration_cast<milliseconds>((limits.soft-start)/20));
+            if (slice.count()>0) {
+                auto result=prove(pos,game.past,start+slice,cancel,15);
+                if (result.verdict==Verdict::Won) {
+                    int n=int(result.pv.size());
+                    show({result.pv.front(),Mate-n,n,result.nodes,result.pv},start);
+                    std::string reply="bestmove "+notation(result.pv.front());
+                    if (suggest && n>1) reply+=" ponder "+notation(result.pv[1]);
+                    return reply;
+                }
+            }
         }
         Analysis answer=search(pos,game.past,limits,cancel,[&](const Analysis& a){show(a,start);});
         if (!answer.best) return "bestmove resign";
@@ -140,7 +163,7 @@ class Engine {
         cancel=false;
         worker=std::thread([this,at]{
             std::string result=choose(at);
-            if (order.ponder || order.infinite) held=std::move(result);
+            if (!order.mate && (order.ponder || order.infinite)) held=std::move(result);
             else writeLine(result);
         });
     }
