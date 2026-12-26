@@ -25,3 +25,7 @@ test: Minamo $(CHECKS)
 	python3 -m unittest discover -s tests -p 'test_*.py'
 
 -include $(CORE:.o=.d) build/main.d
+
+.PHONY: bench
+bench: build/test-bench
+	@build/test-bench
