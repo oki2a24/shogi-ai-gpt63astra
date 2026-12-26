@@ -58,6 +58,24 @@ void pawnShelter() {
     expect(shield>gap,"玉頭の歩の守り");
 }
 
+void dropRisks() {
+    // why: 同じ持ち桂でも、王手される両地点を先手の歩が守っていれば危険が減る。
+    int protectedKing=score("4k4/9/9/9/9/9/9/3P1P3/4K4 b - 1");
+    int openKing=score("4k4/9/9/9/9/9/9/1P5P1/4K4 b - 1");
+    int protectedKnight=score("4k4/9/9/9/9/9/9/3P1P3/4K4 b n 1");
+    int openKnight=score("4k4/9/9/9/9/9/9/1P5P1/4K4 b n 1");
+    expect(openKing-openKnight>protectedKing-protectedKnight,"受けにくい桂打ちの王手");
+}
+
+void initiative() {
+    // why: 浮いた銀への当たりは、攻め方がすぐ取れる手番で重く見る。
+    int take=score("4k4/9/9/3p5/3S5/9/9/9/4K4 w - 1");
+    int move=score("4k4/9/9/3p5/3S5/9/9/9/4K4 b - 1");
+    int noTake=score("4k4/9/9/5p3/3S5/9/9/9/4K4 w - 1");
+    int noMove=score("4k4/9/9/5p3/3S5/9/9/9/4K4 b - 1");
+    expect(take+move>noTake+noMove,"すぐに取れる浮き駒");
+}
+
 void activity() {
     // why: 大駒の利きを遮る味方の歩や、支えのない駒への当たりを無視すると駒の働きを誤る。
     int blocked=score("6k2/9/9/9/9/9/7P1/7R1/2K6 b - 1");
@@ -88,6 +106,8 @@ int main() {
     kingSafety();
     pawnShelter();
     activity();
+    dropRisks();
+    initiative();
     symmetry();
     oneKing();
     return errors ? 1 : 0;

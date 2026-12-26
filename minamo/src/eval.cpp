@@ -65,6 +65,8 @@ Force survey(const State& s,int side) {
     for (int t=Pawn;t<=Gold;++t) f.score+=hand[t]*reserve[t];
     // 最初の一歩は継ぎ歩、垂れ歩、合駒に使える。
     if (hand[Pawn]) f.score+=18;
+    // 種類が異なると、王手と合駒の選択肢が増える。
+    f.score+=18*((hand[Gold]>0)+(hand[Silver]>0)+(hand[Knight]>0)+(hand[Rook]>0));
     f.pressure=hand[Lance]+2*hand[Knight]+3*hand[Silver]+4*hand[Gold]
               +3*hand[Bishop]+5*hand[Rook];
 
@@ -88,6 +90,7 @@ Force survey(const State& s,int side) {
         constexpr int guard[]={0,0,3,2,13,3,0,17,0,6,6,6,8,8,2};
         constexpr int attack[]={0,0,3,6,10,3,3,9,0,19,17,17,16,12,14};
         f.score+=std::max(0,4-home)*guard[t]+std::max(0,5-away)*attack[t];
+        if (home<=2 && (t==Gold || t==Silver)) f.score+=26;
 
         constexpr int mobility[]={0,0,2,6,3,6,5,2,0,4,4,4,4,4,4};
         Bits targets=reach&~ours;
@@ -103,20 +106,26 @@ int relations(const State& s,int side,const Force& us,const Force& them) {
     Bits covered=us.guards|us.ring, hostile=them.guards|them.ring;
     Bits officers=ours&~(s.type[Pawn]|s.type[King]|s.type[Lance]);
     // 相手の利きが届かない成り込み先と、駒同士の支え合い。
-    int value=(us.entry&~hostile) ? 38 : 0;
+    int value=(us.entry&~hostile) ? 53 : 0;
     value+=8*count(covered&officers)+3*count(covered&ours&s.type[Pawn]);
-    value-=38*count(officers&hostile&~covered);
+    value-=(s.turn==side ? 44 : 90)*count(officers&hostile&~covered);
     value-=42*count(officers&them.pawnAttacks);
-    value+=2*count(us.guards&~occupied&~hostile);
+    value+=4*count(us.guards&~occupied&~hostile);
 
     // 玉自身の利きは守備駒に含めない。玉の退路と、敵が駒を打てる接点を別に数える。
     if (!us.ring) return value;
     Bits safe=us.ring&~hostile;
     Bits breach=us.ring&them.guards&~us.guards;
-    int defense=9*count(us.ring&us.guards)+5*count(us.ring&us.twice);
+    int defense=14*count(us.ring&us.guards)+6*count(us.ring&us.twice);
+    defense+=16*count(us.ring&us.guards&ours&(s.type[Gold]|s.type[Silver]));
     int escape=count(safe&~ours);
-    int danger=12*count(us.ring&them.guards)+17*count(breach)+10*count(us.ring&them.twice);
-    danger+=std::max(0,3-escape)*7;
+    int danger=22*count(us.ring&them.guards)+21*count(breach)+13*count(us.ring&them.twice);
+    danger+=std::max(0,3-escape)*10;
+    // 桂打ちには合駒ができない。自陣の利きが届かない王手地点を数える。
+    if (s.stock[side^1][Knight]) {
+        Bits fork=attacks(piece(side,Knight),s.king[side],occupied)&~occupied&~us.guards;
+        danger+=17*count(fork);
+    }
     if (s.stock[side^1][Gold] || s.stock[side^1][Silver])
         danger+=25*count(breach&~occupied);
     int phase=std::min(12,them.pressure);
@@ -128,6 +137,6 @@ int relations(const State& s,int side,const Force& us,const Force& them) {
 int evaluate(const State& s) {
     Force us=survey(s,s.turn), them=survey(s,s.turn^1);
     int value=us.score-them.score+relations(s,s.turn,us,them)-relations(s,s.turn^1,them,us);
-    return std::clamp(value+12,1-MateBound,MateBound-1);
+    return std::clamp(value+16+std::min(us.pressure,12)*2,1-MateBound,MateBound-1);
 }
 }
