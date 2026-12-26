@@ -142,6 +142,10 @@ class Engine {
 
         // 実戦では通常探索の予算を確保する。手数・ノード・候補指定のある解析は除く。
         if (!order.restricted && !order.nodes && order.depth==96 && limits.soft!=Clock::time_point::max()) {
+            List moves;
+            legal(pos,moves);
+            if (!moves.count) return "bestmove resign";
+            if (moves.count==1) return "bestmove "+notation(moves.items[0]);
             if (useBook && game.ply<48) {
                 if (Move m=opening(pos)) {
                     writeLine("info string book "+notation(m));

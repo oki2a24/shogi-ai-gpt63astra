@@ -150,6 +150,17 @@ class Client(unittest.TestCase):
         self.send('go mate infinite\nstop')
         self.assertEqual(self.until('checkmate ', 0.5)[-1], 'checkmate timeout')
 
+    def test_only_reply(self):
+        """唯一の合法手には待たずに応じ、解析モードでは探索を続ける。"""
+        # why: 応手の比較ができない場面で貴重な持ち時間を消費しない。
+        self.ready()
+        sfen = '8k/7G1/9/9/9/9/9/9/K8 w - 1'
+        self.assertEqual([m for m, _ in Position(sfen).options()], ['1a2b'])
+        self.send('position sfen '+sfen+'\ngo btime 60000 wtime 60000')
+        self.assertEqual(self.until('bestmove ', 0.3)[-1], 'bestmove 1a2b')
+        self.send('go depth 2')
+        self.assertIn('info depth 2 ', self.until('bestmove ')[-2])
+
     def test_clock(self):
         """固定、秒読み、加算の時間と即時応答を検査する。"""
         # why: 後手番で先手の持ち時間を使ったり、使い切りを無制限と誤認しない。
