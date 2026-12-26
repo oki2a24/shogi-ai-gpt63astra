@@ -67,6 +67,8 @@ enum class Gen { All, Tactical, Checks };
 bool load(std::string_view sfen,State& out);
 std::string notation(Move m);
 Bits attacks(int pc,int square,Bits occupied);
+/// 指定の占有状態で target に利く by 側の盤上の駒を返す。取り除いた駒は除く。
+Bits attackers(const State& s,int target,int by,Bits occupied);
 bool attacked(const State& s,int target,int by);
 bool checked(const State& s);
 void legal(const State& s,List& out,Gen mode=Gen::All);

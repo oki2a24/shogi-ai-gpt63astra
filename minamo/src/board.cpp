@@ -140,4 +140,219 @@ void apply(State& s,Move m) {
     s.turn^=1;
     s.key^=1;
 }
+
+namespace {
+// 逆向き同士を並べる。偶数方向はマス番号が減り、奇数方向は増える。
+enum Direction { North,South,West,East,NW,SE,NE,SW };
+constexpr Bits camp[]={bit(27)-1,Board^(bit(54)-1)};
+constexpr Bits last[]={bit(9)-1,Board^(bit(72)-1)};
+constexpr Bits lastTwo[]={bit(18)-1,Board^(bit(63)-1)};
+
+constexpr auto masks=[] {
+    struct Masks { Bits step[32][81],ray[8][81],file[9]; } m{};
+    constexpr int dx[]={0,0,-1,1,-1,1,1,-1};
+    constexpr int dy[]={-1,1,0,0,-1,1,-1,1};
+    auto square=[](int x,int y) -> Bits {
+        return x>=0 && x<9 && y>=0 && y<9 ? bit(y*9+x) : 0;
+    };
+    for (int i=0;i<81;i++) {
+        int x=i%9,y=i/9;
+        m.file[x]|=bit(i);
+        for (int d=0;d<8;d++) {
+            for (int n=1;n<=8;n++)
+                m.ray[d][i]|=square(x+n*dx[d],y+n*dy[d]);
+        }
+        for (int c=0;c<2;c++) {
+            int f=c==Black ? -1 : 1;
+            Bits pawn=square(x,y+f);
+            Bits knight=square(x-1,y+2*f)|square(x+1,y+2*f);
+            Bits front=square(x-1,y+f)|square(x+1,y+f);
+            Bits cross=pawn|square(x,y-f)|square(x-1,y)|square(x+1,y);
+            Bits diag=front|square(x-1,y-f)|square(x+1,y-f);
+            m.step[piece(c,Pawn)][i]=pawn;
+            m.step[piece(c,Knight)][i]=knight;
+            m.step[piece(c,Silver)][i]=pawn|diag;
+            for (int t:{Gold,Tokin,ProLance,ProKnight,ProSilver})
+                m.step[piece(c,t)][i]=cross|front;
+            m.step[piece(c,King)][i]=cross|diag;
+            m.step[piece(c,Horse)][i]=cross;
+            m.step[piece(c,Dragon)][i]=diag;
+        }
+    }
+    return m;
+}();
+
+int highest(Bits b) {
+    uint64_t high=b>>64;
+    return high ? 127-std::countl_zero(high) : 63-std::countl_zero(uint64_t(b));
+}
+
+// 最初の障害物までを含み、その先を同じ向きの光線で削る。
+Bits reach(int d,int i,Bits occupied) {
+    Bits ray=masks.ray[d][i],block=ray&occupied;
+    if (!block) return ray;
+    int stop=d%2 ? pop(block) : highest(block);
+    return ray^masks.ray[d][stop];
+}
+
+Bits fourWays(int d,int i,Bits occupied) {
+    return reach(d,i,occupied)|reach(d+1,i,occupied)
+          |reach(d+2,i,occupied)|reach(d+3,i,occupied);
+}
+
+Bits between(int a,int b) {
+    for (int d=0;d<8;d++)
+        if (masks.ray[d][a]&bit(b)) return masks.ray[d][a]&masks.ray[d^1][b];
+    return 0;
+}
+
+int population(Bits b) {
+    return std::popcount(uint64_t(b))+std::popcount(uint64_t(b>>64));
+}
+}
+
+/// 駒の利きには味方の占有マスも含め、遠方への利きは最初の駒で止める。
+Bits attacks(int pc,int square,Bits occupied) {
+    Bits step=masks.step[pc][square];
+    switch (kind(pc)) {
+    case Lance: return reach(owner(pc),square,occupied);
+    case Bishop: case Horse: return step|fourWays(NW,square,occupied);
+    case Rook: case Dragon: return step|fourWays(North,square,occupied);
+    default: return step;
+    }
+}
+
+/// 対象マスから逆向きの利きを調べ、指定した占有状態に残る攻撃駒を返す。
+Bits attackers(const State& s,int target,int by,Bits occupied) {
+    if (target==None) return 0;
+    auto& t=s.type;
+    int rev=by^1;
+    Bits gold=t[Gold]|t[Tokin]|t[ProLance]|t[ProKnight]|t[ProSilver];
+    Bits near=(t[Pawn]&masks.step[piece(rev,Pawn)][target])
+             |(t[Knight]&masks.step[piece(rev,Knight)][target])
+             |(t[Silver]&masks.step[piece(rev,Silver)][target])
+             |(gold&masks.step[piece(rev,Gold)][target])
+             |((t[King]|t[Horse]|t[Dragon])&masks.step[King][target]);
+    Bits straight=t[Rook]|t[Dragon]|(t[Lance]&masks.ray[rev][target]);
+    Bits diagonal=t[Bishop]|t[Horse];
+    Bits result=near|(straight&fourWays(North,target,occupied))
+                    |(diagonal&fourWays(NW,target,occupied));
+    return result&s.side[by]&occupied;
+}
+
+/// 指定側に対象マスへの利きがあるか調べる。
+bool attacked(const State& s,int target,int by) {
+    return attackers(s,target,by,s.occupied())!=0;
+}
+
+/// 手番側の玉への王手を調べる。片玉で自玉がなければ王手なしとする。
+bool checked(const State& s) {
+    return attacked(s,s.king[s.turn],s.turn^1);
+}
+
+namespace {
+// 自玉と長い利きの間に一枚だけある駒を探す。
+Bits shields(const State& s,int king,int by) {
+    if (king==None) return 0;
+    Bits straight=(s.type[Rook]|s.type[Dragon]
+                  |(s.type[Lance]&masks.ray[by^1][king]))&s.side[by];
+    Bits diagonal=(s.type[Bishop]|s.type[Horse])&s.side[by];
+    Bits result=0;
+    for (int d=0;d<8;d++) {
+        Bits candidates=masks.ray[d][king]&(d<NW ? straight : diagonal);
+        if (candidates) {
+            int attacker=d%2 ? pop(candidates) : highest(candidates);
+            Bits block=masks.ray[d][king]&masks.ray[d^1][attacker]&s.occupied();
+            if (!(block&(block-1))) result|=block;
+        }
+    }
+    return result;
+}
+
+bool givesCheck(const State& s,Move m) {
+    State next=s;
+    apply(next,m);
+    return checked(next);
+}
+
+bool pawnMate(const State& s,Move m) {
+    State next=s;
+    apply(next,m);
+    List replies;
+    // 歩の王手には合駒ができないため、ここから打ち歩詰めの再判定は起きない。
+    legal(next,replies);
+    return replies.count==0;
+}
+}
+
+/// 王手中は回避手に絞り、二歩、打ち歩詰め、行き所のない駒、自玉の露出を除く。
+void legal(const State& s,List& out,Gen mode) {
+    out.count=0;
+    int us=s.turn,them=us^1,king=s.king[us],enemy=s.king[them];
+    if (mode==Gen::Checks && enemy==None) return;
+    Bits own=s.side[us],other=s.side[them],occupied=own|other;
+    Bits checkers=attackers(s,king,them,occupied);
+    Bits permit=Board;
+    if (checkers) {
+        int attacker=pop(checkers);
+        permit=checkers ? 0 : between(king,attacker)|bit(attacker);
+        if (mode==Gen::Tactical) mode=Gen::All;
+    }
+    Bits pinned=shields(s,king,them)&own;
+    Bits targets=Board&~(own|s.type[King]);
+    Bits from=own;
+    while (from) {
+        int a=pop(from),pc=s.sq[a],t=kind(pc);
+        Bits to=attacks(pc,a,occupied)&targets;
+        if (t!=King) to&=permit;
+        Bits promotion=t<Gold ? (bit(a)&camp[us] ? Board : camp[us]) : 0;
+        if (mode==Gen::Tactical) to&=other|promotion;
+        while (to) {
+            int b=pop(to);
+            if (t==King) {
+                if (attackers(s,b,them,occupied^bit(a))) continue;
+            } else if (pinned&bit(a)) {
+                if (attackers(s,king,them,(occupied^bit(a))|bit(b))&~bit(b)) continue;
+            }
+            if (promotion&bit(b)) {
+                Move m=encode(a,b,true);
+                if (mode!=Gen::Checks || givesCheck(s,m)) out.items[out.count++]=m;
+                if (t<=Knight && (bit(b)&(t==Knight ? lastTwo[us] : last[us]))) continue;
+                if (mode==Gen::Tactical && !s.sq[b]) continue;
+            }
+            Move m=encode(a,b);
+            if (mode!=Gen::Checks || givesCheck(s,m)) out.items[out.count++]=m;
+        }
+    }
+    if (mode==Gen::Tactical) return;
+    Bits empty=permit&~occupied;
+    for (int t=Pawn;t<=Gold;t++) {
+        if (!s.stock[us][t]) continue;
+        Bits to=empty;
+        if (t<=Knight) to&=~(t==Knight ? lastTwo[us] : last[us]);
+        if (t==Pawn) {
+            Bits pawns=own&s.type[Pawn];
+            while (pawns) to&=~masks.file[pop(pawns)%9];
+        }
+        if (mode==Gen::Checks) to&=attacks(piece(them,t),enemy,occupied);
+        while (to) {
+            int b=pop(to);
+            Move m=encode(80+t,b);
+            if (t==Pawn && b+dir(us)==enemy && enemy!=None && pawnMate(s,m)) continue;
+            out.items[out.count++]=m;
+        }
+    }
+}
+
+/// 敵陣の玉以外の駒が10枚以上あり、王手を受けず、先手28点・後手27点に達したか調べる。
+bool canDeclare(const State& s) {
+    int us=s.turn;
+    if (!(camp[us]&bit(s.king[us])) || checked(s)) return false;
+    Bits pieces=s.side[us]&camp[us]&~s.type[King];
+    int score=population(pieces);
+    if (score<10) return false;
+    score+=4*population(pieces&(s.type[Rook]|s.type[Dragon]|s.type[Bishop]|s.type[Horse]));
+    for (int t=Pawn;t<=Gold;t++) score+=s.stock[us][t]*(t==Rook || t==Bishop ? 5 : 1);
+    return score>=28-us;
+}
 }
