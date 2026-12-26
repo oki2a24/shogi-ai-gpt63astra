@@ -76,6 +76,7 @@ class Client(unittest.TestCase):
         result = self.until('usiok')
         self.assertTrue(any(s.startswith('id name Minamo') for s in result))
         self.assertTrue(any(s.startswith('option name USI_Hash ') for s in result))
+        self.assertIn('option name MoveOverhead type spin default 60 min 1 max 5000', result)
         self.ready()
         self.send('gameover draw\nusinewgame\nposition startpos\ngo depth 3')
         reply = self.until('bestmove ')
@@ -176,6 +177,16 @@ class Client(unittest.TestCase):
             Position().play('2g2f').play(reply[-1].split()[1])
             if clock != 'byoyomi 0':
                 self.assertTrue(any(' nodes ' in line and ' pv ' in line for line in reply))
+
+    def test_overhead(self):
+        """実際の対局時計にも宣言した待ち時間を反映する。"""
+        # why: 300ミリ秒の対局で30ミリ秒以上の遅延が起きたので既定の余裕を広げる。
+        self.ready()
+        for _ in range(3):
+            start = time.monotonic()
+            self.send('position startpos\ngo movetime 300')
+            self.until('bestmove ')
+            self.assertLess(time.monotonic()-start, 0.3)
 
     def test_interruption(self):
         """解析・先読み中と停止直後の応答を検証する。"""

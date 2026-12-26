@@ -10,6 +10,7 @@
 namespace minamo {
 namespace {
 using namespace std::chrono;
+constexpr int DefaultOverhead=60;
 
 void writeLine(const std::string& line) {
     static std::mutex console;
@@ -31,7 +32,8 @@ void introduce() {
               "option name USI_Hash type spin default 64 min 1 max 512\n"
               "option name USI_Ponder type check default false\n"
               "option name UseBook type check default true\n"
-              "option name MoveOverhead type spin default 30 min 1 max 5000\n"
+              "option name MoveOverhead type spin default "+std::to_string(DefaultOverhead)+
+              " min 1 max 5000\n"
               "usiok");
 }
 
@@ -93,7 +95,7 @@ void show(const Analysis& result,Clock::time_point start) {
 /// 読み取りは入力スレッド、探索はワーカーで実行する。局面と設定の変更前に必ず合流する。
 class Engine {
     Game game;
-    int memory=64, allocated=0, overhead=30;
+    int memory=64, allocated=0, overhead=DefaultOverhead;
     bool suggest=false, useBook=true;
     Request order;
     std::thread worker;
