@@ -269,10 +269,11 @@ Bits shields(const State& s,int king,int by) {
     return result;
 }
 
-bool givesCheck(const State& s,Move m) {
-    State next=s;
-    apply(next,m);
-    return checked(next);
+// 遮っている駒が同じ直線上に残る手は、長い利きを引き続き遮る。
+Bits along(int king,int blocker) {
+    for (int d=0;d<8;d++)
+        if (masks.ray[d][king]&bit(blocker)) return masks.ray[d][king];
+    return 0;
 }
 
 bool pawnMate(const State& s,Move m) {
@@ -283,48 +284,42 @@ bool pawnMate(const State& s,Move m) {
     legal(next,replies);
     return replies.count==0;
 }
-}
 
-/// 王手中は回避手に絞り、二歩、打ち歩詰め、行き所のない駒、自玉の露出を除く。
-void legal(const State& s,List& out,Gen mode) {
-    out.count=0;
+template<Gen mode>
+void generate(const State& s,List& out,Bits permit) {
     int us=s.turn,them=us^1,king=s.king[us],enemy=s.king[them];
-    if (mode==Gen::Checks && enemy==None) return;
     Bits own=s.side[us],other=s.side[them],occupied=own|other;
-    Bits checkers=attackers(s,king,them,occupied);
-    Bits permit=Board;
-    if (checkers) {
-        int attacker=pop(checkers);
-        permit=checkers ? 0 : between(king,attacker)|bit(attacker);
-        if (mode==Gen::Tactical) mode=Gen::All;
-    }
     Bits pinned=shields(s,king,them)&own;
+    Bits discover=mode==Gen::Checks ? shields(s,enemy,us)&own : 0;
     Bits targets=Board&~(own|s.type[King]);
     Bits from=own;
     while (from) {
         int a=pop(from),pc=s.sq[a],t=kind(pc);
         Bits to=attacks(pc,a,occupied)&targets;
         if (t!=King) to&=permit;
-        Bits promotion=t<Gold ? (bit(a)&camp[us] ? Board : camp[us]) : 0;
-        if (mode==Gen::Tactical) to&=other|promotion;
+        if (!to) continue;
+        if (pinned&bit(a)) to&=along(king,a);
+
+        Bits up=t<Gold ? (bit(a)&camp[us] ? to : to&camp[us]) : 0;
+        Bits plain=to;
+        if (t<=Knight) plain&=~(t==Knight ? lastTwo[us] : last[us]);
+        if constexpr (mode==Gen::Tactical) plain&=other;
+        if constexpr (mode==Gen::Checks) {
+            // 直接王手の着地点を敵玉から逆算し、開き王手になる着地点を加える。
+            Bits open=(discover&bit(a)) ? ~along(enemy,a) : 0;
+            Bits vacant=occupied^bit(a);
+            plain&=open|attacks(piece(them,t),enemy,vacant);
+            if (up) up&=open|attacks(piece(them,t+8),enemy,vacant);
+        }
+        to=plain|up;
         while (to) {
             int b=pop(to);
-            if (t==King) {
-                if (attackers(s,b,them,occupied^bit(a))) continue;
-            } else if (pinned&bit(a)) {
-                if (attackers(s,king,them,(occupied^bit(a))|bit(b))&~bit(b)) continue;
-            }
-            if (promotion&bit(b)) {
-                Move m=encode(a,b,true);
-                if (mode!=Gen::Checks || givesCheck(s,m)) out.items[out.count++]=m;
-                if (t<=Knight && (bit(b)&(t==Knight ? lastTwo[us] : last[us]))) continue;
-                if (mode==Gen::Tactical && !s.sq[b]) continue;
-            }
-            Move m=encode(a,b);
-            if (mode!=Gen::Checks || givesCheck(s,m)) out.items[out.count++]=m;
+            if (t==King && attackers(s,b,them,occupied^bit(a))) continue;
+            if (up&bit(b)) out.items[out.count++]=encode(a,b,true);
+            if (plain&bit(b)) out.items[out.count++]=encode(a,b);
         }
     }
-    if (mode==Gen::Tactical) return;
+    if constexpr (mode==Gen::Tactical) return;
     Bits empty=permit&~occupied;
     for (int t=Pawn;t<=Gold;t++) {
         if (!s.stock[us][t]) continue;
@@ -341,6 +336,26 @@ void legal(const State& s,List& out,Gen mode) {
             if (t==Pawn && b+dir(us)==enemy && enemy!=None && pawnMate(s,m)) continue;
             out.items[out.count++]=m;
         }
+    }
+}
+}
+
+/// 王手中は回避手に絞り、二歩、打ち歩詰め、行き所のない駒、自玉の露出を除く。
+void legal(const State& s,List& out,Gen mode) {
+    out.count=0;
+    int king=s.king[s.turn],them=s.turn^1;
+    if (mode==Gen::Checks && s.king[them]==None) return;
+    Bits checkers=attackers(s,king,them,s.occupied());
+    Bits permit=Board;
+    if (checkers) {
+        int attacker=pop(checkers);
+        permit=checkers ? 0 : between(king,attacker)|bit(attacker);
+        if (mode==Gen::Tactical) mode=Gen::All;
+    }
+    switch (mode) {
+    case Gen::All: generate<Gen::All>(s,out,permit); break;
+    case Gen::Tactical: generate<Gen::Tactical>(s,out,permit); break;
+    case Gen::Checks: generate<Gen::Checks>(s,out,permit); break;
     }
 }
 
