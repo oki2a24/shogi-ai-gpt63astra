@@ -1,0 +1,141 @@
+"""将棋GUIの視点で外部プロセスの応答を確認する。"""
+import os
+import queue
+import subprocess
+import threading
+import time
+import unittest
+from pathlib import Path
+
+from referee import Position
+
+ROOT = Path(__file__).resolve().parents[1]
+ENGINE = Path(os.getenv('MINAMO_EXE', ROOT / 'Minamo')).resolve()
+
+
+class Client(unittest.TestCase):
+    """応答待ちの読み取りを分離し、思考中のコマンドにも期限を設ける。"""
+
+    def setUp(self):
+        """実行ファイルのある場所とは別のディレクトリから起動する。"""
+        self.engine = subprocess.Popen([ENGINE], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                       text=True, cwd=ROOT.parent)
+        self.lines = queue.Queue()
+
+        def pump():
+            for line in self.engine.stdout:
+                self.lines.put(line.strip())
+            self.lines.put(None)
+        self.reader = threading.Thread(target=pump)
+        self.reader.start()
+
+    def tearDown(self):
+        """思考の有無によらず終了できることを検証する。"""
+        try:
+            if self.engine.poll() is None:
+                self.send('quit')
+            self.assertEqual(self.engine.wait(timeout=2), 0)
+        finally:
+            if self.engine.poll() is None:
+                self.engine.kill()
+                self.engine.wait()
+            self.reader.join()
+            self.engine.stdout.close()
+            self.engine.stdin.close()
+
+    def send(self, text):
+        """複数行のコマンドもまとめて送信する。"""
+        self.engine.stdin.write(text + '\r\n')
+        self.engine.stdin.flush()
+
+    def until(self, prefix, timeout=2):
+        """応答を末尾まで蓄積し、途中終了や時間切れを検出する。"""
+        result = []
+        end = time.monotonic()+timeout
+        while True:
+            try:
+                line = self.lines.get(timeout=max(0, end-time.monotonic()))
+            except queue.Empty:
+                self.fail(f'{prefix} の受信が時間切れ {result[-2:]}')
+            self.assertIsNotNone(line)
+            result.append(line)
+            if line.startswith(prefix):
+                return result
+
+    def ready(self):
+        """初期化と新規対局を行い、応答後に時計を測れるようにする。"""
+        self.send('setoption name USI_Hash value 8\nsetoption name UseBook value false\nisready')
+        self.until('readyok')
+        self.send('usinewgame\nisready')
+        self.until('readyok')
+
+    def test_handshake(self):
+        """起動、対局準備、連続した対局を検証する。"""
+        # why: 初期化応答やオプション宣言の欠落でGUIがエンジンを登録できなくなる。
+        self.send('usi')
+        result = self.until('usiok')
+        self.assertTrue(any(s.startswith('id name Minamo') for s in result))
+        self.assertTrue(any(s.startswith('option name USI_Hash ') for s in result))
+        self.ready()
+        self.send('gameover draw\nusinewgame\nposition startpos\ngo depth 3')
+        reply = self.until('bestmove ')
+        self.assertRegex(reply[-2], r'^info depth 3 .*score cp .* pv ')
+        for line in reply:
+            if ' pv ' in line:
+                p = Position()
+                for m in line.split(' pv ')[1].split():
+                    p = p.play(m)
+        Position().play(reply[-1].split()[1])
+
+    def test_invalid_sequence(self):
+        """手順の途中で失敗した場合に局面が一部だけ更新されるのを防ぐ。"""
+        # why: 直前の有効な局面を維持して反則手を指さない。
+        self.ready()
+        self.send('position startpos moves 7g7f 3c3d\nposition startpos moves 2g2f 3c3d P*2h')
+        self.until('info string invalid')
+        self.send('go searchmoves 8h2b+ nodes 1')
+        self.assertEqual(self.until('bestmove ')[-1], 'bestmove 8h2b+')
+        self.send('position sfen 7lk/7p1/7G1/9/9/9/9/9/K8 b G 1 moves G*1b\ngo depth 2')
+        self.assertEqual(self.until('bestmove ')[-1], 'bestmove resign')
+        self.send('position sfen K8/LLLLSSSSG/4G4/9/9/9/9/9/8k b 2RB3P 1\ngo depth 1')
+        self.assertEqual(self.until('bestmove ')[-1], 'bestmove win')
+
+    def test_clock(self):
+        """固定、秒読み、加算の時間と即時応答を検査する。"""
+        # why: 後手番で先手の持ち時間を使ったり、使い切りを無制限と誤認しない。
+        self.ready()
+        self.send('position startpos moves 2g2f')
+        for clock in ['movetime 250','btime 60000 wtime 0 byoyomi 250',
+                      'btime 60000 wtime 250 winc 1000', 'byoyomi 0']:
+            t0 = time.monotonic()
+            self.send('go '+clock)
+            reply = self.until('bestmove ', 0.6)
+            elapsed = time.monotonic()-t0
+            self.assertLess(elapsed, 0.25 if clock != 'byoyomi 0' else 0.10)
+            Position().play('2g2f').play(reply[-1].split()[1])
+            if clock != 'byoyomi 0':
+                self.assertTrue(any(' nodes ' in line and ' pv ' in line for line in reply))
+
+    def test_interruption(self):
+        """解析・先読み中と停止直後の応答を検証する。"""
+        # why: GUIが待つまでbestmoveを出さず、停止と再開でも二重応答を防ぐ。
+        self.ready()
+        self.send('position startpos\ngo infinite')
+        self.until('info depth 2')
+        self.send('stop')
+        Position().play(self.until('bestmove ', 0.5)[-1].split()[1])
+        self.send('go ponder movetime 120')
+        time.sleep(0.18)
+        self.send('isready')
+        self.assertFalse(any(s.startswith('bestmove') for s in self.until('readyok')))
+        self.send('ponderhit')
+        self.until('bestmove ', 0.5)
+        for _ in range(5):
+            self.send('go infinite\nstop\nisready')
+            result = self.until('readyok')
+            self.assertEqual(sum(s.startswith('bestmove') for s in result), 1)
+        self.send('go infinite')
+
+
+if __name__ == '__main__':
+    unittest.main()

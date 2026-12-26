@@ -1,0 +1,212 @@
+#include "control.h"
+#include <algorithm>
+#include <charconv>
+#include <iostream>
+#include <mutex>
+#include <sstream>
+#include <thread>
+
+namespace minamo {
+namespace {
+using namespace std::chrono;
+
+void writeLine(const std::string& line) {
+    static std::mutex console;
+    std::lock_guard lock(console);
+    std::cout<<line<<'\n'<<std::flush;
+}
+
+int bounded(std::string_view text,int lower,int upper,int fallback) {
+    int n;
+    auto end=text.data()+text.size();
+    auto read=std::from_chars(text.data(),end,n);
+    if (read.ec!=std::errc{} || read.ptr!=end) return fallback;
+    return std::clamp(n,lower,upper);
+}
+
+void introduce() {
+    writeLine("id name Minamo 1.0\n"
+              "id author Codex\n"
+              "option name USI_Hash type spin default 64 min 1 max 512\n"
+              "option name USI_Ponder type check default false\n"
+              "option name MoveOverhead type spin default 30 min 1 max 5000\n"
+              "usiok");
+}
+
+/// 現在の手番と、千日手判定に必要な局面の列。
+struct Game {
+    State state;
+    int ply=0;
+    std::vector<Visit> past;
+};
+
+Move resolve(const List& moves,const std::string& word) {
+    for (Move m:moves)
+        if (notation(m)==word) return m;
+    return 0;
+}
+
+// 全手順を再生し終えるまで対局中の局面と履歴は置き換えない。
+bool receivePosition(std::istream& input,Game& live) {
+    Game game;
+    std::string token;
+    input>>token;
+    if (token=="sfen") {
+        std::string board,player,stock,number;
+        if (!(input>>board>>player>>stock>>number)) return false;
+        if (!load(board+" "+player+" "+stock+" "+number,game.state)) return false;
+        game.ply=bounded(number,1,1000000,1)-1;
+    } else if (token!="startpos" || !load(Initial,game.state)) return false;
+    auto record=[&]{ game.past.push_back({game.state.key,checked(game.state)}); };
+    record();
+    if ((input>>token) && token!="moves") return false;
+    while (input>>token) {
+        List moves;
+        legal(game.state,moves);
+        Move m=resolve(moves,token);
+        if (!m) return false;
+        apply(game.state,m);
+        ++game.ply;
+        record();
+    }
+    live=std::move(game);
+    return true;
+}
+
+void show(const Analysis& result,Clock::time_point start) {
+    int64_t ms=std::max<int64_t>(1,duration_cast<milliseconds>(Clock::now()-start).count());
+    std::ostringstream line;
+    line<<"info depth "<<result.depth<<" nodes "<<result.nodes<<" time "<<ms
+        <<" nps "<<result.nodes*1000/ms<<" score ";
+    if (result.score>=MateBound) line<<"mate "<<Mate-result.score;
+    else if (result.score<=-MateBound) line<<"mate "<<-Mate-result.score;
+    else line<<"cp "<<result.score;
+    if (!result.pv.empty()) {
+        line<<" pv";
+        for (Move m:result.pv) line<<' '<<notation(m);
+    }
+    writeLine(line.str());
+}
+
+/// 読み取りは入力スレッド、探索はワーカーで実行する。局面と設定の変更前に必ず合流する。
+class Engine {
+    Game game;
+    int memory=64, allocated=0, overhead=30;
+    bool suggest=false;
+    Request order;
+    std::thread worker;
+    std::atomic<bool> cancel{false};
+    std::string held;
+
+    void resetPosition() {
+        std::istringstream input("startpos");
+        receivePosition(input,game);
+    }
+
+    void settings(std::istream& in) {
+        std::string name,value,key,setting;
+        if (!(in>>name>>key>>value>>setting) || name!="name" || value!="value") return;
+        if (key=="USI_Hash") memory=bounded(setting,1,512,memory);
+        if (key=="MoveOverhead") overhead=bounded(setting,1,5000,overhead);
+        if (key=="USI_Ponder") suggest=setting=="true";
+    }
+
+    std::string choose(Clock::time_point start) {
+        const auto& pos=game.state;
+        Limits limits;
+        limits.depth=order.depth;
+        limits.nodes=order.nodes;
+        if (order.restricted) {
+            List valid;
+            legal(pos,valid);
+            for (auto& word:order.choices)
+                if (Move m=resolve(valid,word)) limits.allowed.push_back(m);
+            if (limits.allowed.empty()) return "bestmove resign";
+        } else if (canDeclare(pos)) return "bestmove win";
+
+        if (order.timed && !order.ponder && !order.infinite) {
+            auto [target,maximum]=allocate(order,pos.turn,game.ply,overhead);
+            limits.soft=start+milliseconds(target);
+            limits.hard=start+milliseconds(maximum);
+        }
+        Analysis answer=search(pos,game.past,limits,cancel,[&](const Analysis& a){show(a,start);});
+        if (!answer.best) return "bestmove resign";
+        std::string reply="bestmove "+notation(answer.best);
+        if (suggest && answer.pv.size()>1) reply+=" ponder "+notation(answer.pv[1]);
+        return reply;
+    }
+
+    void start(Clock::time_point at) {
+        cancel=false;
+        worker=std::thread([this,at]{
+            std::string result=choose(at);
+            if (order.ponder || order.infinite) held=std::move(result);
+            else writeLine(result);
+        });
+    }
+
+    void settle(bool send=false) {
+        if (!worker.joinable()) return;
+        cancel=true;
+        worker.join();
+        if (send && !held.empty()) writeLine(held);
+        held.clear();
+    }
+
+public:
+    /// 一つのUSI接続を処理する。先読み確定時は蓄積した置換表を保持する。
+    void run() {
+        resetPosition();
+        std::string text;
+        while (std::getline(std::cin,text)) {
+            auto now=Clock::now();
+            std::istringstream input(text);
+            std::string command;
+            if (!(input>>command)) continue;
+            if (command=="quit") break;
+            if (command=="usi") introduce();
+            if (command=="isready") {
+                if (!worker.joinable() && memory!=allocated) {
+                    hashSize(memory);
+                    allocated=memory;
+                }
+                writeLine("readyok");
+            }
+            if (command=="stop") settle(true);
+            if (command=="ponderhit" && worker.joinable() && order.ponder) {
+                settle();
+                order.ponder=false;
+                start(now);
+            }
+            if (command=="go") {
+                settle();
+                order=parseGo(text);
+                start(now);
+            }
+            if (command=="position") {
+                settle();
+                if (!receivePosition(input,game)) writeLine("info string invalid position");
+            }
+            if (command=="setoption") {
+                settle();
+                settings(input);
+            }
+            if (command=="gameover") settle();
+            if (command=="usinewgame") {
+                settle();
+                newGame();
+                resetPosition();
+            }
+        }
+        settle();
+    }
+};
+}
+}
+
+int main() {
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
+    minamo::Engine engine;
+    engine.run();
+}
