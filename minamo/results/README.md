@@ -65,10 +65,10 @@ macOS 27.3、arm64、Apple Clang 21.0.0、C++20、`-O3`、Python 3.15.3。実行
 同じ設定で改めて対局する例です。候補版についても提出版に当時の通信余裕を明示しています。時間制御のため棋譜の完全一致は保証されません。
 
 ```sh
-python3 tests/match.py ./Minamo ../Kohaku --ms 300 --overhead 60 --no-book --offset 24 --pairs 24 --workers 3 > build/fresh.jsonl
-python3 tests/match.py ./Minamo ../Kohaku --ms 1000 --overhead 60 --pairs 8 --workers 4 > build/long.jsonl
-python3 tests/match.py ./Minamo ../Kohaku --ms 300 --overhead 30 --no-book --pairs 24 --workers 2 > build/fast.jsonl
-python3 tests/match.py ./Minamo ../Kohaku --ms 750 --overhead 30 --pairs 24 --workers 4 > build/book.jsonl
+python3 tests/match.py ./Minamo ../kohaku/Kohaku --ms 300 --overhead 60 --no-book --offset 24 --pairs 24 --workers 3 > build/fresh.jsonl
+python3 tests/match.py ./Minamo ../kohaku/Kohaku --ms 1000 --overhead 60 --pairs 8 --workers 4 > build/long.jsonl
+python3 tests/match.py ./Minamo ../kohaku/Kohaku --ms 300 --overhead 30 --no-book --pairs 24 --workers 2 > build/fast.jsonl
+python3 tests/match.py ./Minamo ../kohaku/Kohaku --ms 750 --overhead 30 --pairs 24 --workers 4 > build/book.jsonl
 ```
 
 ## 実装と検証のコミット一覧

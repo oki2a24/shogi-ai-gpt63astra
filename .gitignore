@@ -1,4 +1,5 @@
 /build/
-/Kohaku
+/kohaku/build/
+/kohaku/Kohaku
 .DS_Store
 __pycache__/

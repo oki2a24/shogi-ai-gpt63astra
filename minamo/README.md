@@ -57,7 +57,7 @@ python3 tests/endgames.py ./Minamo
 比較対局を行う場合は2つのUSI実行ファイルを指定します。以下は追加24局面を先後交替で計48局指し、記録した全着手と各局面の全候補手を検査する例です。
 
 ```sh
-python3 tests/match.py ./Minamo ../Kohaku --ms 300 --overhead 60 --no-book \
+python3 tests/match.py ./Minamo ../kohaku/Kohaku --ms 300 --overhead 60 --no-book \
   --offset 24 --pairs 24 --workers 3 > build/matches.jsonl
 python3 tests/audit.py build/matches.jsonl
 make build/test-enumerate
