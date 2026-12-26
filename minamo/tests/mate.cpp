@@ -95,6 +95,14 @@ void compare() {
     assert(wins && escapes);
 }
 
+void shortFinish() {
+    // why: 3手で詰む局面で、先に発見した長い追い回しを読み筋にしない。
+    auto s=position("+R1sgk2+Ll/4p1g2/p1ppLp2p/4Ks3/9/2g6/P+rG2+b2P/2P3s2/8L w BS4NP8p 82");
+    assert(!exhaustive(s,1,true) && exhaustive(s,3,true));
+    auto answer=solve(s,63);
+    assert(answer.verdict==Verdict::Won && answer.pv.size()==3);
+}
+
 void repeated() {
     // why: 履歴上で4度目になる中間局面を通る詰み筋を勝ちと誤判定しない。
     State s=position("3lkl3/3p1p3/4b4/3NR4/9/9/9/9/K8 b l 1");
@@ -117,6 +125,7 @@ int main() {
     jail();
     escape();
     repeated();
+    shortFinish();
     compare();
     std::cout<<"詰み証明 OK\n";
 }

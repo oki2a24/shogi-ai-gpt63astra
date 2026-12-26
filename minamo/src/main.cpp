@@ -150,7 +150,7 @@ class Engine {
             }
             auto slice=std::min(milliseconds(80),duration_cast<milliseconds>((limits.soft-start)/20));
             if (slice.count()>0) {
-                auto result=prove(pos,game.past,start+slice,cancel,15);
+                auto result=prove(pos,game.past,start+slice,cancel,31);
                 if (result.verdict==Verdict::Won) {
                     int n=int(result.pv.size());
                     show({result.pv.front(),Mate-n,n,result.nodes,result.pv},start);

@@ -154,6 +154,20 @@ public:
 Proof prove(const State& s,std::span<const Visit> past,Clock::time_point until,
             const std::atomic<bool>& stop,int horizon) {
     if (s.king[s.turn^1]==None || horizon<1 || stop || Clock::now()>=until) return {};
-    return Tree(past,until,stop,horizon).solve(s);
+    Proof best=Tree(past,until,stop,horizon).solve(s);
+    if (best.verdict!=Verdict::Won || best.pv.size()<=1) return best;
+
+    // 証明数の小さい枝が最短とは限らない。時間に余裕があれば短い手数から
+    // 証明し直す。期限や節点数の上限に達しても、最初に証明した手順を失わない。
+    auto limit=std::min(until,Clock::now()+std::chrono::milliseconds(10));
+    for (int d=1;d<int(best.pv.size()) && !stop && Clock::now()<limit;d+=2) {
+        auto shorter=Tree(past,limit,stop,d).solve(s);
+        best.nodes+=shorter.nodes;
+        if (shorter.verdict==Verdict::Won) {
+            best.pv=std::move(shorter.pv);
+            break;
+        }
+    }
+    return best;
 }
 }
