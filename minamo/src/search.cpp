@@ -135,11 +135,17 @@ struct Frame {
     bool check=false, pathDependent=false;
 };
 
+constexpr int IndexBits=10, IndexMask=(1<<IndexBits)-1;
+static_assert(std::size(List{}.items)<=IndexMask+1);
+
+// 下位10ビットを添字の逆順にし、同点なら手前の候補が残るようにする。
+// 最大値だけの走査にするとコンパイラが複数の順位をまとめて比較できる。
 Move pick(Frame& f,int i) {
-    int j=i;
-    for (int k=i+1;k<f.moves.count;++k)
-        if (f.rank[k]>f.rank[j]) j=k;
-    std::swap(f.rank[i],f.rank[j]);
+    int highest=f.rank[i];
+    for (int k=i+1;k<f.moves.count;++k) highest=std::max(highest,f.rank[k]);
+    int j=IndexMask-(highest&IndexMask);
+    f.rank[j]=f.rank[i]+i-j;
+    f.rank[i]=highest>>IndexBits;
     std::swap(f.moves.items[i],f.moves.items[j]);
     return f.moves.items[i];
 }
@@ -236,7 +242,7 @@ class Search {
             else if (m==f.killer[1]) v=13000;
             else if (m==answer) v=11000;
             else v=history[s.turn][src(m)][dst(m)];
-            f.rank[i]=v;
+            f.rank[i]=v*(IndexMask+1)+IndexMask-i;
         }
     }
 
@@ -324,20 +330,33 @@ class Search {
         order(f,hash);
         Move bestMove=0;
         int played=0;
+        Bits dropCheck[8];
+        unsigned prepared=0;
         for (int i=0;i<f.moves.count;++i) {
             Move m=pick(f,i);
             bool capture=s.sq[dst(m)] || promotes(m);
             bool bad=f.rank[i]<-8192;
             if (quiet && !f.check && bad) continue;
             if (quiet && !f.check && best+gain(s,m)+180<alpha) continue;
+            // 駒打ちで開き王手はない。静かな手を省略する局面では盤面の作成を省く。
+            bool canPrune=!quiet && ply && played && !f.check && !threat && best>-MateBound;
+            bool late=canPrune && !pv && ((depth<=5 && played>=(3+depth*depth)*(1+improving))
+                                      || (depth<=4 && f.eval+115*depth+60<alpha));
+            if (late && isDrop(m)) {
+                int t=dropped(m),enemy=s.king[s.turn^1];
+                if (!(prepared&(1<<t))) {
+                    prepared|=1<<t;
+                    dropCheck[t]=enemy==None ? 0 : attacks(piece(s.turn^1,t),enemy,s.occupied());
+                }
+                if (!(dropCheck[t]&bit(dst(m)))) continue;
+            }
             child.s=s;
             apply(child.s,m);
             child.check=checked(child.s);
             child.last=m;
-            if (!quiet && ply && played && !f.check && !child.check && !threat && best>-MateBound) {
+            if (canPrune && !child.check) {
                 if (!capture) {
-                    if (!pv && depth<=5 && played>=(3+depth*depth)*(1+improving)) continue;
-                    if (!pv && depth<=4 && f.eval+115*depth+60<alpha) continue;
+                    if (late) continue;
                     if (depth<=4 && f.rank[i]<1000 && !exchange(s,m,-75*depth)) continue;
                 } else if (depth<=3 && bad && !exchange(s,m,-100*depth)) continue;
             }
