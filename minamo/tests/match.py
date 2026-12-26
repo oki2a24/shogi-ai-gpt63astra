@@ -14,7 +14,7 @@ import time
 from referee import Position, Illegal
 
 # 実験前に決めた手順。平手と主要戦型の入口のほか、早い仕掛けと振り飛車も含める。
-STARTS = (
+STANDARD = (
     '',
     '2g2f 8c8d',
     '7g7f 3c3d 6g6f 8c8d',
@@ -39,6 +39,34 @@ STARTS = (
     '7g7f 8c8d 6g6f 3c3d 8h7g 8d8e 9g9f 5a4b 2h7h 4b3b',
     '7g7f 3c3d 6g6f 8c8d 8h7g 8d8e 2h8h 7a6b',
     '7g7f 8c8d 2g2f 8d8e 8h7g 3c3d 7i8h 4a3b 6i7h 2b7g+ 8h7g 3a2b 3i3h 2b3c',
+)
+
+# 評価調整後に採った別の24局面。--offset 24 でこの組から始める。
+STARTS = STANDARD + (
+    '7g7f 3c3d 2g2f 4c4d 3i4h 3a3b 5i6h 8b4b 6h7h 5a6b 5g5f 6b7b 4h5g 4a5b 2f2e 2b3c 6i5h 7b8b 8h7g 7a7b 7h8h',
+    '7g7f 8c8d 7i6h 3c3d 6g6f 7a6b 5g5f 5c5d 4i5h 4a3b 6i7h 3a4b 6h7g 4b3c 8h7i 4c4d 7i6h 6a5b 5h6g',
+    '2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 5i5h 5a5b 9g9f 9c9d 3g3f 7c7d',
+    '7g7f 3c3d 6g6f 8c8d 8h7g 8d8e 2h6h 5a4b 5i4h 4b3b 4h3h 5c5d 3h2h 3a4b 3i3h 4a5b 7i7h 7a6b 7h6g 6b5c 6g5f',
+    '7g7f 3c3d 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 2e2d 2c2d 2h2d 8e8f 8g8f 8b8f 2d3d 2b3c 3d3f 8f8d 3f2f 5a4a 5i5h',
+    '7g7f 8c8d 2g2f 8d8e 8h7g 3c3d 7i8h 4a3b 6i7h 2b7g+ 8h7g 3a4b 3i3h 7a7b 2f2e 4b3c 3g3f 7c7d 3h3g 7b7c 3g4f 7c6d',
+    '2g2f 3c3d 2f2e 2b3c 7g7f 4c4d 3i4h 8b3b 5i6h 5a6b 6h7h 6b7b 5g5f 7b8b 6i5h 7a7b 4h5g 3a4b 8h7g 4b4c',
+    '7g7f 3c3d 6g6f 4c4d 7i7h 3a3b 2h6h 8b4b 5i4h 5a6b 4h3h 6b7b 3h2h 7b8b 3i3h 7a7b',
+    '5g5f 3c3d 2h5h 8c8d 7g7f 8d8e 8h7g 5a4b 5i4h 4b3b 4h3h 7a6b 3h2h 5c5d',
+    '7g7f 3c3d 7f7e 8c8d 2h7h 8d8e 7h7f 5a4b 6g6f 4b3b 8h7g 5c5d 5i4h 7a6b',
+    '2g2f 8c8d 7g7f 3c3d 8h2b+ 3a2b 7i8h 2b3c 8h7g 8d8e 6i7h 4a3b 3i4h 7a7b 5i6h 5a4b 2f2e 7c7d 4g4f 7b7c 4h4g',
+    '2g2f 3c3d 7g7f 4c4d 3i4h 8b4b 5i6h 3a3b 6h7h 5a6b 5g5f 6b7b 6i5h 7b8b 2f2e 2b3c 4h5g 7a7b 3g3f 3b4c',
+    '7g7f 8c8d 6g6f 3c3d 7i6h 7a6b 5g5f 5c5d 4i5h 4a3b 6i7h 3a4b 6h6g 4c4d 2g2f 4b4c 3i4h 6a5b 4h5g 6b5c 5i6h 5a4a',
+    '2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 2e2d 2c2d 2h2d P*2c 2d2f 1c1d 1g1f 9c9d 9g9f 7c7d',
+    '7g7f 3c3d 2g2f 4c4d 2f2e 2b3c 3i4h 5c5d 5i6h 8b5b 6h7h 5a6b 4i5h 6b7b 5g5f 7b8b 6g6f 7a7b',
+    '7g7f 3c3d 8h2b+ 3a2b 7i8h 2b3c 8h7g 8c8d 2g2f 8d8e 6i7h 4a3b 3i3h 7a7b 2f2e 7c7d 3g3f 7b7c 3h3g 5a4b 3g2f',
+    '7g7f 3c3d 6g6f 8c8d 8h7g 8d8e 2h8h 7a6b 7i6h 5a4b 6h6g 4b3b 5i4h 5c5d 4h3h 3a4b 3h2h 4a5b 3i3h',
+    '2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 2e2d 2c2d 2h2d P*2c 2d2h 8e8f 8g8f 8b8f P*8g 8f8d 3i3h 7a7b 7g7f 3c3d 8h2b+ 3a2b 7i8h 2b3c 8h7g 5a4b',
+    '7g7f 3c3d 1g1f 1c1d 2g2f 4c4d 2f2e 2b3c 3i4h 8b3b 5i6h 5a6b 6h7h 6b7b 9g9f 9c9d',
+    '7g7f 3c3d 6g6f 8c8d 8h7g 8d8e 2h7h 5a4b 5i4h 4b3b 4h3h 5c5d 3h2h 3a4b 3i3h 4a5b 7i6h 7a6b 6h6g',
+    '2g2f 3c3d 2f2e 2b3c 7g7f 3c8h+ 7i8h 3a2b 8h7g 2b3c 6i7h 4a3b 3i3h 8c8d 5i6h 8d8e 3g3f 7a7b',
+    '7g7f 3c3d 6g6f 4c4d 7i7h 3a3b 6i6h 4a4b 5g5f 5c5d 2h5h 8b5b 5i4h 5a6b 4h3h 6b7b',
+    '2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 9g9f 9c9d 1g1f 1c1d 3i3h 7a7b 7g7f 3c3d 5i6h 5a4b',
+    '7g7f 8c8d 2g2f 8d8e 8h7g 3c3d 7i8h 4a3b 6i7h 2b7g+ 8h7g 3a4b 3i3h 7a7b 2f2e 4b3c 3g3f 7c7d 3h3g 7b7c 5i6h 5a4b 4g4f 6c6d 3g4h 7c6b 4h4g 6b6c',
 )
 
 
@@ -176,7 +204,7 @@ def main():
     ap.add_argument('--ms', type=int, default=200)
     ap.add_argument('--overhead', type=int, help='両者に設定する通信余裕（ミリ秒）')
     ap.add_argument('--cap', type=int, default=256)
-    ap.add_argument('--pairs', type=int, default=len(STARTS))
+    ap.add_argument('--pairs', type=int, default=len(STANDARD))
     ap.add_argument('--offset', type=int, default=0)
     ap.add_argument('--workers', type=int, default=1)
     ap.add_argument('--no-book', action='store_true')

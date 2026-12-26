@@ -26,6 +26,18 @@ class MatchTest(unittest.TestCase):
             p = p.play(m)
             self.assertEqual(history.add(p), None if i < 11 else 'draw')
 
+    def test_fresh_openings(self):
+        """追加比較が既出局面への合流や同じ手番の重複になっていないか確認する。"""
+        # why: 手順だけが異なる同一局面を新しい比較対象として数えない。
+        seen = set()
+        for start in STARTS:
+            p = Position()
+            for m in start.split():
+                p = p.play(m)
+            self.assertNotIn(p.key(), seen)
+            seen.add(p.key())
+        self.assertGreaterEqual(len(seen), 48)
+
     def test_perpetual(self):
         """先後どちらの連続王手も反則負けになる。"""
         # why: 最後に指した側が王手をかけ続けた側とは限らない。
