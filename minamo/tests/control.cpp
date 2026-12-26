@@ -42,6 +42,18 @@ static void constraintOrder() {
     assert(m.mate && m.timed && m.fixed==600);
 }
 
+static void shortMargin() {
+    // why: 負荷時に約20ミリ秒の応答遅延があるため、短い時計でも設定した余裕を残す。
+    for (auto text:{"go movetime 130","go btime 0 wtime 0 byoyomi 130",
+                    "go wtime 130 winc 500"}) {
+        auto r=parseGo(text);
+        assert(allocate(r,White,160,30).ceiling<=100);
+        assert(allocate(r,White,160,13).ceiling==117);
+    }
+    auto tiny=allocate(parseGo("go movetime 60"),Black,1,30);
+    assert(tiny.ceiling>30 && tiny.ceiling<=40);
+}
+
 static void stableBoundaries() {
     // why: 不正な時間や加算のオーバーフローで無制限思考に入らせない。
     for (auto text:{"go movetime -1","go btime bad","go wtime 99999999999999999999999999",
@@ -59,6 +71,7 @@ int main() {
     suddenDeath();
     byoAndMargin();
     constraintOrder();
+    shortMargin();
     stableBoundaries();
     std::cout<<"時計とgoの解析 OK\n";
 }

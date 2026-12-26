@@ -62,7 +62,8 @@ Request parseGo(std::string_view text) {
 Allocation allocate(const Request& r,int turn,int ply,int margin) {
     int bank=r.remaining[turn];
     int available=r.fixed>=0 ? r.fixed : bank+r.byo;
-    int reserve=std::min(margin,std::max(5,available/10));
+    // 短い時計でも設定した通信余裕を優先する。極端に短ければ原則2/3を思考に残す。
+    int reserve=std::min(margin,std::max(5,available/3));
     int usable=std::max(0,available-reserve);
     if (r.fixed>=0 || bank==0) return {usable,usable};
     int horizon=std::clamp(45-ply/4,15,40);
