@@ -105,6 +105,26 @@ bool exchange(const State& s,Move m,int minimum) {
     return values[0]>=minimum;
 }
 
+// 玉の筋にない歩は、前が空いていれば動かしても自玉への利きが通らない。
+constexpr auto lines=[] {
+    std::array<Bits,82> result{};
+    for (int k=0;k<81;++k) for (int i=0;i<81;++i) {
+        int dx=i%9-k%9,dy=i/9-k/9;
+        if (!dx || !dy || dx==dy || dx==-dy) result[k]|=bit(i);
+    }
+    return result;
+}();
+
+bool mayBeImmobile(const State& s) {
+    int us=s.turn;
+    Bits pawns=s.side[us]&s.type[Pawn]&~lines[s.king[us]];
+    Bits targets=us ? (pawns<<9)&Board : pawns>>9;
+    if (targets&~(s.side[us]|s.type[King])) return false;
+    // 歩以外の持駒なら、40枚すべて盤上にあっても打つ空間が残る。
+    for (int t=Lance;t<=Gold;++t) if (s.stock[us][t]) return false;
+    return true;
+}
+
 /// 深さ別に再利用する領域。合法手や読み筋を再帰呼び出しのスタックに積まない。
 struct Frame {
     State s;
@@ -265,6 +285,10 @@ class Search {
             break;
         }
         auto& child=stack[ply+1];
+        if (ply && !f.check && mayBeImmobile(s)) {
+            legal(s,f.moves);
+            if (!f.moves.count) return -Mate+ply;
+        }
         f.eval=f.check ? 0 : estimate!=Infinity ? estimate : evaluate(s);
         bool improving=ply>=2 && f.eval>stack[ply-2].eval;
         int best=-Infinity;
@@ -272,7 +296,9 @@ class Search {
         if (quiet && !f.check) {
             best=f.eval;
             if (best>=beta || depth<=-14) return best;
-            if (depth==0 && pv && mateOne(f,child)) return Mate-ply-1;
+            // 狭い窓でも、パス直後と王手回避の限られた局面では詰めろを確かめる。
+            bool forced=stack[ply-1].check && stack[ply-1].moves.count<=2;
+            if (depth>=-2 && (pv || !f.last || forced) && mateOne(f,child)) return Mate-ply-1;
             if (aborted) return 0;
             alpha=std::max(alpha,best);
         } else if (!quiet && !pv && !f.check && ply && std::abs(beta)<MateBound) {

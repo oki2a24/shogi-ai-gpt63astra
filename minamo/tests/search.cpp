@@ -41,6 +41,27 @@ void mate() {
     require(!a.best && a.score==-Mate,"詰まされた局面で指し手を返した");
 }
 
+void forcedReply() {
+    // why: 王手への唯一の応手の直後に、駒を取らない詰みが残ることがある。
+    auto s=position("4ks3/2B6/4G4/9/9/9/9/9/4K4 b GP 1");
+    Limits l;
+    l.depth=1;
+    l.allowed={moveOf(s,"P*5b")};
+    auto a=search(s,{},l,running);
+    require(a.score==Mate-3 && a.pv.size()==3 && notation(a.pv[1])=="4a5b"
+            && notation(a.pv[2])=="G*4b","銀を動かしたあとの金打ちを見逃した");
+}
+
+void immobile() {
+    // why: 王手がかかっていなくても指せる手がなくなれば手番側の負けになる。
+    auto s=position("4k4/2B3B2/9/4G4/9/9/9/9/4K4 b - 1");
+    Limits l;
+    l.depth=1;
+    l.allowed={moveOf(s,"5d5c")};
+    auto a=search(s,{},l,running);
+    require(a.score==Mate-1,"相手の合法手がない局面を駒得だけで評価した");
+}
+
 void threat() {
     // why: 唯一の候補に相手の頭金が続けば、１手の探索でも詰めろを検出したい。
     auto s=position("4k4/9/4G3p/9/9/9/9/9/4K4 w G 1");
@@ -131,6 +152,8 @@ int main() {
     // why: ハッシュの再確保と新規対局をまたいで各契約を確認する。
     hashSize(1);
     mate();
+    forcedReply();
+    immobile();
     threat();
     recapture();
     interrupted();
