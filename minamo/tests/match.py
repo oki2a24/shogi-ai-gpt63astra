@@ -110,7 +110,7 @@ def play_game(players, start, ms, cap):
 
 
 @contextmanager
-def engine(path, ms, book):
+def engine(path, ms, book, overhead):
     """一局ごとに新規プロセスを起動し、時計をパイプ送受信の外側で計る。"""
     with subprocess.Popen([path], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0) as proc:
         buffer = bytearray()
@@ -150,6 +150,8 @@ def engine(path, ms, book):
             send('usi')
             read_until('usiok')
             send('setoption name USI_Hash value 64')
+            if overhead is not None:
+                send(f'setoption name MoveOverhead value {overhead}')
             send('setoption name UseBook value ' + ('true' if book else 'false'))
             send('isready')
             read_until('readyok')
@@ -172,6 +174,7 @@ def main():
     ap.add_argument('candidate', type=Path)
     ap.add_argument('opponent', type=Path)
     ap.add_argument('--ms', type=int, default=200)
+    ap.add_argument('--overhead', type=int, help='両者に設定する通信余裕（ミリ秒）')
     ap.add_argument('--cap', type=int, default=256)
     ap.add_argument('--pairs', type=int, default=len(STARTS))
     ap.add_argument('--offset', type=int, default=0)
@@ -181,13 +184,16 @@ def main():
     if min(args.ms, args.workers, args.pairs, args.cap) < 1 or args.offset < 0:
         ap.error('時間・並列数・組数・手数は正の値、開始番号は非負の値を指定してください。')
 
+    if args.overhead is not None and not 1 <= args.overhead <= 5000:
+        ap.error('通信余裕には1〜5000を指定してください。')
+
     def run(i):
         index = (i//2 + args.offset) % len(STARTS)
         side = i % 2
-        with engine(args.candidate.resolve(), args.ms, not args.no_book) as a, \
-                engine(args.opponent.resolve(), args.ms, not args.no_book) as b:
+        with engine(args.candidate.resolve(), args.ms, not args.no_book, args.overhead) as a, \
+                engine(args.opponent.resolve(), args.ms, not args.no_book, args.overhead) as b:
             game = play_game([a,b] if not side else [b,a], STARTS[index], args.ms, args.cap)
-        game.update(candidate=side, index=index, book=not args.no_book)
+        game.update(candidate=side, index=index, book=not args.no_book, overhead=args.overhead)
         return game
 
     wins = losses = other = 0
