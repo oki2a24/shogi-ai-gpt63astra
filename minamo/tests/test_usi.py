@@ -100,6 +100,25 @@ class Client(unittest.TestCase):
         self.send('position sfen K8/LLLLSSSSG/4G4/9/9/9/9/9/8k b 2RB3P 1\ngo depth 1')
         self.assertEqual(self.until('bestmove ')[-1], 'bestmove win')
 
+    def test_book(self):
+        """通常対局の定跡と、解析や限定探索を使い分ける。"""
+        # why: 解析で定跡を即答したり、GUIが禁止した着手を選んだりしない。
+        self.send('usi')
+        self.assertTrue(any(s.startswith('option name UseBook type check default true')
+                            for s in self.until('usiok')))
+        self.send('isready')
+        self.until('readyok')
+        self.send('position startpos\ngo byoyomi 500')
+        line = self.until('bestmove ')
+        self.assertIn('info string book 2g2f', line)
+        self.assertEqual(line[-1], 'bestmove 2g2f')
+        self.send('go movetime 100 searchmoves 7g7f')
+        self.assertEqual(self.until('bestmove ')[-1], 'bestmove 7g7f')
+        self.send('go depth 2')
+        self.assertIn('info depth 2 ', self.until('bestmove ')[-2])
+        self.send('setoption name UseBook value false\ngo movetime 100')
+        self.assertIn('info depth ', self.until('bestmove ')[-2])
+
     def test_mate(self):
         """詰将棋の解答、不詰、通常対局での詰み読みを区別する。"""
         # why: 通常のbestmoveや未証明の詰みを詰将棋の解答として返すとGUIが誤動作する。

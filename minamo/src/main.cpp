@@ -30,6 +30,7 @@ void introduce() {
               "id author Codex\n"
               "option name USI_Hash type spin default 64 min 1 max 512\n"
               "option name USI_Ponder type check default false\n"
+              "option name UseBook type check default true\n"
               "option name MoveOverhead type spin default 30 min 1 max 5000\n"
               "usiok");
 }
@@ -93,7 +94,7 @@ void show(const Analysis& result,Clock::time_point start) {
 class Engine {
     Game game;
     int memory=64, allocated=0, overhead=30;
-    bool suggest=false;
+    bool suggest=false, useBook=true;
     Request order;
     std::thread worker;
     std::atomic<bool> cancel{false};
@@ -110,6 +111,7 @@ class Engine {
         if (key=="USI_Hash") memory=bounded(setting,1,512,memory);
         if (key=="MoveOverhead") overhead=bounded(setting,1,5000,overhead);
         if (key=="USI_Ponder") suggest=setting=="true";
+        if (key=="UseBook") useBook=setting=="true";
     }
 
     std::string choose(Clock::time_point start) {
@@ -140,6 +142,12 @@ class Engine {
 
         // 実戦では通常探索の予算を確保する。手数・ノード・候補指定のある解析は除く。
         if (!order.restricted && !order.nodes && order.depth==96 && limits.soft!=Clock::time_point::max()) {
+            if (useBook && game.ply<48) {
+                if (Move m=opening(pos)) {
+                    writeLine("info string book "+notation(m));
+                    return "bestmove "+notation(m);
+                }
+            }
             auto slice=std::min(milliseconds(80),duration_cast<milliseconds>((limits.soft-start)/20));
             if (slice.count()>0) {
                 auto result=prove(pos,game.past,start+slice,cancel,15);
@@ -189,6 +197,7 @@ public:
             if (command=="quit") break;
             if (command=="usi") introduce();
             if (command=="isready") {
+                if (useBook && !worker.joinable()) opening(game.state);
                 if (!worker.joinable() && memory!=allocated) {
                     hashSize(memory);
                     allocated=memory;

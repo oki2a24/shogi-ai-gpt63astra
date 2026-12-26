@@ -1,7 +1,7 @@
 CXX ?= c++
 CXXFLAGS ?= -O3
 COMMON := -std=c++20 -Isrc -Wall -Wextra -Wpedantic -pthread
-PARTS := board eval search control mate
+PARTS := board eval search control mate opening
 CORE := $(addprefix build/,$(addsuffix .o,$(PARTS)))
 CHECKS := $(addprefix build/test-,$(PARTS))
 
