@@ -1,0 +1,8 @@
+results/final-hayate-1000.jsonl
+1210局面、88633合法手が一致
+results/final-hayate-300.jsonl
+5977局面、469227合法手が一致
+results/final-kohaku-300.jsonl
+722局面、44472合法手が一致
+results/final-minamo-300.jsonl
+1993局面、140491合法手が一致
