@@ -1,5 +1,12 @@
+# ビルド成果物と各エンジンの実行ファイル
 /build/
 /kohaku/build/
+/minamo/build/
+/hayate/build/
 /kohaku/Kohaku
+/minamo/Minamo
+/hayate/Hayate
+
+# OS・Pythonの生成ファイル
 .DS_Store
 __pycache__/
