@@ -111,6 +111,22 @@ class Session(unittest.TestCase):
         self.send('ponderhit')
         self.read('bestmove', .3)
 
+    def test_tsume(self):
+        """詰将棋の結果を通常の探索と区別する。"""
+        # why: 詰みの確定、不詰、打ち切りでそれぞれ異なる応答をGUIが期待する。
+        self.send('position startpos', 'go mate 300')
+        self.assertEqual(self.read('checkmate')[-1], 'checkmate nomate')
+        puzzle = '3lkl3/3p1p3/4b4/3NR4/9/9/9/9/K8 b l 1'
+        self.send('position sfen '+puzzle, 'go mate infinite')
+        line = self.read('checkmate')[-1].split()[1:]
+        self.assertEqual(len(line), 3)
+        self.send('go movetime 250')
+        moves = self.read('bestmove')
+        self.assertIn(' score mate 3 ', moves[-2])
+        self.assertEqual(moves[-1].split()[1], line[0])
+        self.send('position sfen 4k4/9/9/9/9/9/9/9/K8 b RBSGrbsg 1', 'go mate infinite', 'stop')
+        self.assertEqual(self.read('checkmate', .4)[-1], 'checkmate timeout')
+
     def test_terminal(self):
         """合法手なしと入玉宣言を区別する。"""
         # why: 入玉条件を満たすときだけUSIで勝利を宣言する。

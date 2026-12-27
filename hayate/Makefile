@@ -1,7 +1,7 @@
 CXX ?= c++
 CXXFLAGS ?= -O3
 FLAGS = -std=c++20 -Wall -Wextra -Wpedantic -pthread -Isrc
-MODULES = position evaluate search
+MODULES = position evaluate search mate
 OBJECTS = $(MODULES:%=build/%.o)
 
 .SECONDARY: $(OBJECTS)
@@ -19,10 +19,11 @@ build/test-%: tests/%.cpp $(OBJECTS) $(wildcard src/*.h)
 	$(CXX) $(FLAGS) $(CXXFLAGS) -UNDEBUG $< $(OBJECTS) -o $@
 build/sample: tools/sample.cpp $(OBJECTS)
 	$(CXX) $(FLAGS) $(CXXFLAGS) $^ -o $@
-test: Hayate build/sample build/test-position build/test-evaluate build/test-search
+test: Hayate build/sample build/test-position build/test-evaluate build/test-search build/test-mate
 	./build/test-position
 	./build/test-evaluate
 	./build/test-search
+	./build/test-mate
 	python3 tests/usi.py
 	python3 tests/sample.py
 -include $(OBJECTS:.o=.d) build/main.d

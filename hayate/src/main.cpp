@@ -1,4 +1,5 @@
 #include "search.h"
+#include "mate.h"
 #include <algorithm>
 #include <charconv>
 #include <iostream>
@@ -123,6 +124,7 @@ void display(const Result& r,Time::time_point begin){
 /// 読み取りスレッドだけが局面を更新し、探索中は確定済みの局面を参照する。
 class Engine {
     Game game;
+    Mate mate;
     int mb=64,overhead=60;
     std::unique_ptr<Search> search;
     std::thread worker;
@@ -145,8 +147,43 @@ class Engine {
     void ready(){
         if(!search)search=std::make_unique<Search>(mb);
     }
+    void tsume(const std::string& amount,Time::time_point begin){
+        auto deadline=Time::time_point::max();
+        if(amount!="infinite"){
+            int ms=number(amount,0);
+            deadline=begin+milliseconds(ms-std::min(overhead,ms/4));
+        }
+        stop=false;
+        silent=false;
+        worker=std::thread([this,deadline]{
+            auto r=mate.solve(game.p,deadline,stop);
+            std::string text="checkmate";
+            if(r.state==Proof::Escape)text+=" nomate";
+            else if(r.state==Proof::Unknown)text+=" timeout";
+            else for(auto m:r.pv)text+=" "+name(m);
+            std::lock_guard lock(control);
+            if(!silent)send(text);
+        });
+    }
+    std::string think(const Request& q,Time::time_point begin,bool normal){
+        if(normal&&q.budget.soft>begin){
+            auto allowance=std::min((q.budget.soft-begin)/17,Time::duration(milliseconds(80)));
+            auto proof=mate.solve(game.p,begin+allowance,stop);
+            if(proof.state==Proof::Mate){
+                int n=int(proof.pv.size());
+                display({Win-n,n,n,proof.nodes,proof.pv},begin);
+                return "bestmove "+name(proof.pv.front());
+            }
+        }
+        auto answer=search->think(game.p,game.past,q.budget,stop,
+            [begin](const Result& r){display(r,begin);});
+        std::string text="bestmove "+name(answer.best());
+        if(answer.pv.size()>1)text+=" ponder "+name(answer.pv[1]);
+        return text;
+    }
     void run(const Lines& words,Time::time_point begin){
         finish(true);
+        if(words.size()>=3&&words[1]=="mate"){tsume(words[2],begin);return;}
         ready();
         Request q;
         if(!q.read(words,game.p)){
@@ -165,12 +202,7 @@ class Engine {
             if(normal)generate(game.p,choices);
             if(declareWin(game.p)&&q.budget.choices.empty())text="bestmove win";
             else if(choices.n==1)text="bestmove "+name(choices.data[0]);
-            else{
-                auto answer=search->think(game.p,game.past,q.budget,stop,
-                    [begin](const Result& r){display(r,begin);});
-                text="bestmove "+name(answer.best());
-                if(answer.pv.size()>1)text+=" ponder "+name(answer.pv[1]);
-            }
+            else text=think(q,begin,normal);
             std::unique_lock lock(control);
             if(q.ponder||q.infinite)wake.wait(lock,[this]{return stop.load();});
             if(!silent)send(text);
