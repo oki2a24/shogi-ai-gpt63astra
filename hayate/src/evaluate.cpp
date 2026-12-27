@@ -1,8 +1,32 @@
 #include "evaluate.h"
+#include "weights.h"
+#include "features.h"
 #include <algorithm>
 #include <array>
 namespace hayate {
 namespace {
+using namespace learn;
+static_assert(std::size(weights)==Dim);
+
+/// 玉位置と駒の位置で、評価に用いる重みを起動時に引き直す。
+struct Relative {
+    int16_t home[2][82][81][16]{},invade[2][82][81][16]{};
+    /// 片玉の局面では存在しない玉からの寄与だけを省く。
+    Relative(){
+        for(int c=0;c<2;c++)for(int k=0;k<=None;k++)for(int i=0;i<81;i++){
+            for(int t=P;t<=D;t++){
+                auto& value=home[c][k][i][t];
+                value=weights[Area*t+square(view(i,c))];
+                if(k==None||t==K)continue;
+                int index=Area*t+relation(c,k,i);
+                value+=weights[Self+index];
+                invade[c][k][i][t]=weights[Enemy+index];
+            }
+        }
+    }
+};
+const Relative relative;
+
 constexpr int absdiff(int x,int y){return x>=y?x-y:y-x;}
 constexpr auto geom=[]{
     struct Geometry {
@@ -38,7 +62,7 @@ constexpr auto geom=[]{
 /// 玉以外の利き、複数の利き、敵陣への大駒の利きを区別する。
 struct Activity {
     Set cover=0,twice=0,pawns=0,gate=0,ring=0;
-    int score=0,force=0;
+    int score=0,force=0,adjustment=0,tempo=0;
 };
 constexpr int coverWeight[]={0,0,2,2,21,27,5,0,0,7,7,7,8,0,10,3};
 constexpr int raidWeight[]={0,0,3,7,11,10,2,4,0,26,21,21,21,0,13,18};
@@ -53,7 +77,18 @@ Activity survey(const Position& p,int us){
         a.ring=attack(K,ours,0);
         a.score=geom.square[K][view(ours,us)];
     }
-    for(int t=P;t<=R;t++)a.score+=InHand[t]*stock[t];
+    for(int t=P;t<=R;t++)if(stock[t]){
+        a.score+=InHand[t]*stock[t];
+        a.adjustment+=weights[Stock+t]+(stock[t]-1)*weights[Stock+8+t];
+        a.tempo+=weights[Stock+16+t];
+    }
+    const auto& protection=relative.home[us][ours];
+    const auto& pressure=relative.invade[us][enemy];
+    Set all=pawns|p.pieces(us,K);
+    while(all){
+        int i=take(all),t=type(p.cell[i]);
+        a.adjustment+=protection[i][t]+pressure[i][t];
+    }
     a.score+=22*(stock[P]>0)+16*(stock[G]>0)+13*(stock[N]>0)+10*(stock[S]>0);
     a.force=stock[L]+2*stock[N]+3*stock[S]+4*stock[G]+3*stock[B]+5*stock[R];
     a.cover=a.pawns=us?(pawns<<9)&Full:pawns>>9;
@@ -63,6 +98,7 @@ Activity survey(const Position& p,int us){
     while(remaining){
         int at=take(remaining),pc=p.cell[at],t=type(pc);
         Set reach=attack(pc,at,occ),free=reach&~team;
+        a.adjustment+=protection[at][t]+pressure[at][t];
         a.twice|=reach&a.cover;
         a.cover|=reach;
         a.score+=geom.square[t][view(at,us)]+count(free)*freedom[t];
@@ -75,11 +111,21 @@ Activity survey(const Position& p,int us){
 }
 
 // 玉の利きは駒の支えにはなるが、玉頭への打ち込みを防ぐ利きとは区別する。
-int relations(const Position& p,int c,const Activity& a,const Activity& b){
+int relations(const Position& p,int c,const Activity& a,const Activity& b,bool trained){
     Set ours=p.side[c],occ=p.occ(),their=b.cover|b.ring,guard=a.cover|a.ring;
     Set officers=ours&~(p.units[P]|p.units[L]|p.units[K]);
     Set exposed=officers&their&~guard;
     int score=a.score;
+    if(trained){
+        Set hit=ours&their&~p.units[K];
+        int marked=0;
+        while(hit){
+            int at=take(hit),t=type(p.cell[at]);
+            int j=Attack+t*8+4*(p.turn==c)+2*bool(one(at)&guard)+bool(one(at)&b.pawns);
+            marked+=weights[j];
+        }
+        score+=a.adjustment+marked;
+    }
     score+=10*count(officers&guard)+3*count(p.units[P]&ours&guard);
     score+=4*count(a.cover&~occ&~their)+55*bool(a.gate&~their);
     score-=count(exposed)*(c==p.turn?49:110)+55*count(b.pawns&officers);
@@ -106,12 +152,16 @@ int relations(const Position& p,int c,const Activity& a,const Activity& b){
     if(hand[B])risk+=4*count(attack(B,k,occ)&~occ&~a.cover);
     return score-risk*(12+std::min(19,b.force))/12;
 }
-}
 
-int evaluate(const Position& p){
+int estimate(const Position& p,bool trained){
     int us=p.turn;
     Activity ours=survey(p,us),theirs=survey(p,us^1);
-    int value=relations(p,us,ours,theirs)-relations(p,us^1,theirs,ours);
+    int value=relations(p,us,ours,theirs,trained)-relations(p,us^1,theirs,ours,trained);
+    if(trained)value+=weights[Tempo]+ours.tempo+theirs.tempo;
     return std::clamp(value+16+2*std::min(ours.force,12),-28600,28600);
 }
+}
+
+int evaluateBase(const Position& p){return estimate(p,false);}
+int evaluate(const Position& p){return estimate(p,true);}
 }

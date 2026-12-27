@@ -17,15 +17,16 @@ build/%.o: src/%.cpp Makefile | build
 	$(CXX) $(FLAGS) $(CXXFLAGS) -MMD -MP -c $< -o $@
 build/test-%: tests/%.cpp $(OBJECTS) $(wildcard src/*.h)
 	$(CXX) $(FLAGS) $(CXXFLAGS) -UNDEBUG $< $(OBJECTS) -o $@
-build/sample build/bench: build/%: tools/%.cpp $(OBJECTS)
+build/sample build/bench build/fit: build/%: tools/%.cpp $(OBJECTS)
 	$(CXX) $(FLAGS) $(CXXFLAGS) $^ -o $@
-test: Hayate build/sample build/test-position build/test-evaluate build/test-search build/test-mate build/test-book build/test-clock
+test: Hayate build/sample build/test-position build/test-evaluate build/test-search build/test-mate build/test-book build/test-clock build/test-learn
 	./build/test-position
 	./build/test-evaluate
 	./build/test-search
 	./build/test-mate
 	./build/test-book
 	./build/test-clock
+	./build/test-learn
 	python3 tests/usi.py
 	python3 tests/sample.py
 -include $(OBJECTS:.o=.d) build/main.d
