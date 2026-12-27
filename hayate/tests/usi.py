@@ -111,6 +111,18 @@ class Session(unittest.TestCase):
         self.send('ponderhit')
         self.read('bestmove', .3)
 
+    def test_book(self):
+        """解析時と候補制限時には内蔵定跡を使わない。"""
+        # why: 初手から検討できるようにし、GUIの禁止手が定跡から選ばれるのを防ぐ。
+        self.send('position startpos', 'go byoyomi 500')
+        self.assertEqual(self.read('bestmove')[-1], 'bestmove 7g7f')
+        self.send('go depth 3')
+        self.assertTrue(any('depth 3 ' in x for x in self.read('bestmove')))
+        self.send('go movetime 100 searchmoves 2g2f')
+        self.assertEqual(self.read('bestmove')[-1].split()[1], '2g2f')
+        self.send('setoption name UseBook value false', 'go movetime 120')
+        self.assertTrue(any('info depth ' in x for x in self.read('bestmove')))
+
     def test_tsume(self):
         """詰将棋の結果を通常の探索と区別する。"""
         # why: 詰みの確定、不詰、打ち切りでそれぞれ異なる応答をGUIが期待する。

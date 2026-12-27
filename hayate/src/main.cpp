@@ -1,5 +1,6 @@
 #include "search.h"
 #include "mate.h"
+#include "book.h"
 #include <algorithm>
 #include <charconv>
 #include <iostream>
@@ -125,6 +126,8 @@ void display(const Result& r,Time::time_point begin){
 class Engine {
     Game game;
     Mate mate;
+    Book book;
+    bool useBook=true;
     int mb=64,overhead=60;
     std::unique_ptr<Search> search;
     std::thread worker;
@@ -166,6 +169,12 @@ class Engine {
         });
     }
     std::string think(const Request& q,Time::time_point begin,bool normal){
+        if(normal&&useBook&&game.past.size()<=48){
+            if(auto m=book.probe(game.p)){
+                send("info string book "+name(m));
+                return "bestmove "+name(m);
+            }
+        }
         if(normal&&q.budget.soft>begin){
             auto allowance=std::min((q.budget.soft-begin)/17,Time::duration(milliseconds(80)));
             auto proof=mate.solve(game.p,begin+allowance,stop);
@@ -219,6 +228,7 @@ public:
         if(cmd=="usi"){
             send("id name Hayate 1.0\nid author OpenAI Codex\n"
                  "option name USI_Hash type spin default 64 min 1 max 1024\n"
+                 "option name UseBook type check default true\n"
                  "option name USI_Ponder type check default false\n"
                  "option name MoveOverhead type spin default 60 min 0 max 5000\nusiok");
         }else if(cmd=="go"){
@@ -245,6 +255,7 @@ public:
                     int requested=std::clamp(number(w[4],mb),1,1024);
                     if(mb!=requested){mb=requested;search.reset();}
                 }
+                if(w[2]=="UseBook")useBook=w[4]=="true";
                 if(w[2]=="MoveOverhead")overhead=std::clamp(number(w[4],overhead),0,5000);
             }
         }
