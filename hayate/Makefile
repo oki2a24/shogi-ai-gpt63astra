@@ -17,7 +17,7 @@ build/%.o: src/%.cpp Makefile | build
 	$(CXX) $(FLAGS) $(CXXFLAGS) -MMD -MP -c $< -o $@
 build/test-%: tests/%.cpp $(OBJECTS) $(wildcard src/*.h)
 	$(CXX) $(FLAGS) $(CXXFLAGS) -UNDEBUG $< $(OBJECTS) -o $@
-build/sample: tools/sample.cpp $(OBJECTS)
+build/sample build/bench: build/%: tools/%.cpp $(OBJECTS)
 	$(CXX) $(FLAGS) $(CXXFLAGS) $^ -o $@
 test: Hayate build/sample build/test-position build/test-evaluate build/test-search build/test-mate build/test-book
 	./build/test-position
