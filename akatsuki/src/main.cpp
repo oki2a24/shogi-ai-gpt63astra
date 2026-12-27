@@ -1,4 +1,5 @@
 #include "mate.hpp"
+#include "opening.hpp"
 #include "time.hpp"
 #include <algorithm>
 #include <atomic>
@@ -102,7 +103,7 @@ class Engine {
     Game game;
     std::unique_ptr<Search> search;
     int hash=64,overhead=100;
-    bool ponderOutput=false;
+    bool ponderOutput=false,useBook=true;
     std::thread worker;
     std::atomic<bool> stopped{false};
     std::atomic<Millis> start{0};
@@ -153,6 +154,9 @@ class Engine {
                 say("bestmove "+notation(all.size?all.moves[0]:0));
                 return;
             }
+            if (useBook&&game.path.size()<41) {
+                if (Move m=book(b)) {say("bestmove "+notation(m)); return;}
+            }
             if (times.soft>=15&&(b.ply>12||game.path.size()==1))
                 if (tryMate(std::min<Millis>(90,times.soft/15),began)) return;
         }
@@ -180,6 +184,7 @@ class Engine {
             int mb=std::max<Millis>(1,number(w[4],1024));
             if (mb!=hash) {hash=mb; search.reset();}
         } else if (w[2]=="MoveOverhead") overhead=number(w[4],5000);
+        else if (w[2]=="UseBook") useBook=w[4]=="true";
         else if (w[2]=="USI_Ponder") ponderOutput=w[4]=="true";
     }
 
@@ -196,6 +201,7 @@ public:
             say("id name Akatsuki 1.0\nid author Akatsuki Project\n"
                 "option name USI_Hash type spin default 64 min 1 max 1024\n"
                 "option name USI_Ponder type check default false\n"
+                "option name UseBook type check default true\n"
                 "option name MoveOverhead type spin default 100 min 0 max 5000\nusiok");
         } else if (cmd=="isready") {prepare(); say("readyok");}
         else if (cmd=="ponderhit") {

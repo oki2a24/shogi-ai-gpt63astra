@@ -1,7 +1,7 @@
 CXXFLAGS ?= -O3
 FLAGS = -std=c++20 -Wall -Wextra -Wpedantic -pthread -Isrc
-CORE = build/rules.o build/value.o build/search.o build/mate.o
-TESTS = build/threat-test build/rules-test build/value-test build/search-test build/mate-test build/time-test build/features-test
+CORE = build/rules.o build/value.o build/search.o build/mate.o build/opening.o
+TESTS = build/threat-test build/rules-test build/value-test build/search-test build/mate-test build/time-test build/features-test build/opening-test
 .PHONY: all test
 all: Akatsuki
 
@@ -14,6 +14,7 @@ build/%-test: tests/%.cpp $(CORE) $(wildcard src/*.hpp)
 test: $(TESTS) build/games Akatsuki build/fit
 	@set -e; for t in $(TESTS); do ./$$t; done
 	python3 tests/games.py
+	python3 tests/book.py
 	python3 tests/fit.py
 	python3 tests/protocol.py
 	ENGINE=./Akatsuki python3 ../hayate/tests/proofs.py

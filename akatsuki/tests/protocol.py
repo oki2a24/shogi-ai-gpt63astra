@@ -29,10 +29,15 @@ class Protocol(usi.Session):
     def test_book(self):
         """解析時は初手から探索し、該当する候補がなければ投了を返す。"""
         # why: 存在しない候補を暗黙に全手へ広げるとGUIでの制限を破る。
-        self.send('position startpos', 'go depth 3')
+        self.assertIn('option name UseBook type check default true', self.ident)
+        self.send('position startpos', 'go movetime 300')
+        self.assertEqual(self.read('bestmove')[-1], 'bestmove 2g2f')
+        self.send('go depth 3')
         self.assertTrue(any('depth 3 ' in x for x in self.read('bestmove')))
         self.send('go movetime 100 searchmoves 1a1b')
         self.assertEqual(self.read('bestmove')[-1], 'bestmove resign')
+        self.send('setoption name UseBook value false', 'go movetime 150')
+        self.assertTrue(any('info depth ' in x for x in self.read('bestmove')))
 
 
 if __name__ == '__main__':
