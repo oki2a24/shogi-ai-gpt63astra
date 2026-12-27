@@ -3,8 +3,10 @@ all:
 	$(MAKE) -C kohaku
 	$(MAKE) -C minamo
 	$(MAKE) -C hayate
+	$(MAKE) -C akatsuki
 
 test:
 	$(MAKE) -C kohaku test
 	$(MAKE) -C minamo test
 	$(MAKE) -C hayate test
+	$(MAKE) -C akatsuki test
