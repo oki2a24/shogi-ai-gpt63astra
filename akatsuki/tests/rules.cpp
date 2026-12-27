@@ -52,6 +52,19 @@ void entering() {
     assert(!declaration(read("KPPPPPPPP/P8/9/9/9/9/9/9/8k b 2R2B 1")));
 }
 
+void roundtrip() {
+    // why: 成駒を取ると生駒で持駒となり、打った後はSFENから直接読んだ局面と一致する。
+    Board b=read("8k/9/9/4+b4/4G4/9/9/9/K8 b - 1");
+    for (auto word:{"5e5d","1a1b","B*4e"}) {
+        auto m=findMove(b,word);
+        assert(m);
+        b=play(b,m);
+    }
+    assert(b.key==read("9/8k/9/4G4/5B3/9/9/9/K8 w - 4").key);
+    // why: 入玉条件を満たしても王手されていたら宣言できない。
+    assert(!declaration(read("KPPPPPPPP/1PP6/r8/9/9/9/9/9/8k b R2B3G 1")));
+}
+
 int main(int argc,char**) {
     counts(argc>1);
     // why: 持駒の増減を挟んでも同一盤面とSFENの識別値を一致させる。
@@ -59,4 +72,5 @@ int main(int argc,char**) {
     assert(play(p,findMove(p,"5e5d")).key==read("8k/9/9/4P4/9/9/9/9/K8 w P 2").key);
     special();
     entering();
+    roundtrip();
 }

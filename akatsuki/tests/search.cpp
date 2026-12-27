@@ -21,6 +21,25 @@ void cycles() {
     assert(repetition(h)==Repeat::Win);
 }
 
+void actualHistory() {
+    // why: 棋譜を進めるときの王手記録が1手ずれると、反則側と勝者が逆になる。
+    Board b=read("4k4/5R3/9/9/9/9/9/9/K8 b - 1");
+    Path path={{b.key,false}};
+    for (int i=0;i<3;i++) {
+        assert(repetition(path)==Repeat::None);
+        for (auto text:{"4b5b","5a4a","5b4b","4a5a"}) {
+            auto m=findMove(b,text);
+            assert(m);
+            b=play(b,m);
+            path.push_back({b.key,bool(b.check)});
+        }
+    }
+    assert(repetition(path)==Repeat::Loss);
+    Search ai(1);
+    Limits l; l.depth=2;
+    assert(ai.run(b,path,l).score==-Mate);
+}
+
 void tactics() {
     // why: 通常探索でも詰みを得点と手順の両方で確かめ、反則の歩打ちを選ばせない。
     Search ai(2);
@@ -61,6 +80,6 @@ void limits() {
 }
 
 int main() {
-    cycles(); tactics(); limits();
+    cycles(); actualHistory(); tactics(); limits();
     std::cout<<"探索・連続王手・中断 OK\n";
 }
