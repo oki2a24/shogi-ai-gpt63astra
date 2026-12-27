@@ -27,6 +27,7 @@ int main() {
     verify("8k/9/9/9/9/9/1s7/1P7/KL7 w gp 1",1);
     verify("3lkl3/3p1p3/4b4/3NR4/9/9/9/9/K8 b l 1",3);
     verify("7l1/6ppk/9/9/9/9/9/7R1/K8 b GS 1",7);
+    verify("8k/1r7/9/9/9/9/9/KPP6/1L7 w gs 1",7);
     // why: 打ち歩詰め、王手なし、未探索を詰みとして報告しない。
     assert(solve(read(Start),{},{}).verdict==Verdict::Escape);
     auto b=read("7lk/7p1/7S1/9/9/9/9/9/9 b P 1");

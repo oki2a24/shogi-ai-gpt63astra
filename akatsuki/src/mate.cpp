@@ -18,7 +18,7 @@ class Tree {
     Key route[Horizon+1]{};
     const Path &history;
     const std::function<bool()> &stop;
-    int maxNodes;
+    int maxNodes,limit;
     bool interrupted=false,incomplete=false;
 
     bool repeated(Key key,int depth) const {
@@ -37,7 +37,7 @@ class Tree {
             n.prove=0; n.refute=Infinite;
             return;
         }
-        if (depth>=Horizon||(depth&&repeated(b.key,depth))) {
+        if (depth>=limit||(depth&&repeated(b.key,depth))) {
             incomplete=true;
             n.prove=Infinite; n.refute=0;
             return;
@@ -103,8 +103,8 @@ class Tree {
     }
 public:
     /// 固定上限までの領域を確保し、節点への参照を安定させる。
-    Tree(const Path &h,const std::function<bool()> &abort,int capacity):
-        history(h),stop(abort),maxNodes(std::clamp(capacity,1,2000000)) {
+    Tree(const Path &h,const std::function<bool()> &abort,int capacity,int depth=Horizon):
+        history(h),stop(abort),maxNodes(std::clamp(capacity,1,2000000)),limit(depth) {
         tree.reserve(maxNodes);
         tree.emplace_back();
     }
@@ -124,6 +124,16 @@ public:
 }
 
 Proof solve(const Board &b,const Path &h,const std::function<bool()> &abort,int capacity) {
-    return Tree(h,abort,capacity).run(b);
+    Proof best=Tree(h,abort,capacity).run(b);
+    int used=best.nodes;
+    // 証明を保持したまま、残りの節点でより短い抵抗限界を調べる。
+    while (best.line.size()>1&&used<capacity&&(!abort||!abort())) {
+        Proof shorter=Tree(h,abort,capacity-used,int(best.line.size())-2).run(b);
+        used+=shorter.nodes;
+        if (shorter.verdict!=Verdict::Mate) break;
+        best=std::move(shorter);
+    }
+    best.nodes=used;
+    return best;
 }
 }
