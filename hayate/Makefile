@@ -1,7 +1,7 @@
 CXX ?= c++
 CXXFLAGS ?= -O3
 FLAGS = -std=c++20 -Wall -Wextra -Wpedantic -pthread -Isrc
-MODULES = position
+MODULES = position evaluate
 OBJECTS = $(MODULES:%=build/%.o)
 
 .SECONDARY: $(OBJECTS)
@@ -14,6 +14,7 @@ build/%.o: src/%.cpp Makefile | build
 	$(CXX) $(FLAGS) $(CXXFLAGS) -MMD -MP -c $< -o $@
 build/test-%: tests/%.cpp $(OBJECTS) $(wildcard src/*.h)
 	$(CXX) $(FLAGS) $(CXXFLAGS) -UNDEBUG $< $(OBJECTS) -o $@
-test: build/test-position
+test: build/test-position build/test-evaluate
 	./build/test-position
+	./build/test-evaluate
 -include $(OBJECTS:.o=.d)
