@@ -39,3 +39,25 @@ shasum -a 256 "$work/b" "$work/model-b"
 
 - 棋譜 b のSHA-256 は `617f560f490bcc1b7c2fdeeded46fc3d6f84223d8b0459309534ed8ea013cb3a`。
 - 2万局の係数のSHA-256 は `e6f27455d109f9f1a9ce0a0657cc3b4af5d7626ddc750807095a4e9a3e3251aa`。
+
+## 世代を変えた追加の5,000局
+
+学習後の評価が選ぶ局面も取り込むため、1万局版の評価と高速化後の探索を使う `c7de848` で自己対局した。番号20000～24999、序盤以外を1手5,000節点とした。定跡を経由せず生成器から探索を呼ぶ。最初の2万局と連結し、学習1,967,135局面、検証216,658局面で同じ手法を適用した。[検証用勝敗の対数損失](../results/train-c.txt) は基本評価0.618201、補正後0.583159。一致率は66.0349%から67.8807%。
+
+```sh
+mkdir "$work/next"
+git archive c7de848 akatsuki | tar -xf - -C "$work/next"
+make -C "$work/next/akatsuki" -j4 build/games
+"$work/next/akatsuki/build/games" 20000 5000 5000 4 > "$work/c"
+cat "$work/a" "$work/b" "$work/c" | akatsuki/build/fit 12 > "$work/model-c"
+shasum -a 256 "$work/c" "$work/model-c"
+```
+
+- 棋譜 c のSHA-256 は `4d19c54e312536ebd0a406474087fb187cb82aa65f6dee61e5d2e47632e017a1`。
+- 2万5千局の係数のSHA-256 は `97bf23e18d318866efb1772a6e102e8370afdb3df20a625c9fb2ab022ea79766`。
+
+3版とも学習に使わなかった同一の216,658局面で整数係数を比べた。1万局版、2万局版、2万5千局版の順に、勝敗対数損失は0.587740、0.585210、0.583159。一致率は67.5318%、67.6686%、67.8807%。[調整戦](../results/TRIALS.md) と合わせて2万5千局版を採用した。初期版と学習後の生成器をそれぞれGitから復元し、各先頭8局の一致と、保存した全データから再学習した係数の一致を確認した。生成用の大きな中間データはGit管理外。
+
+```sh
+cmp "$work/model-c" akatsuki/src/model.inc
+```
