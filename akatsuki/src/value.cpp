@@ -1,12 +1,24 @@
 #include "value.hpp"
+#include "features.hpp"
 #include <algorithm>
 #include <cmath>
 
 namespace dawn {
 namespace {
+// 左右は鏡映で共有し、遠方の駒は距離を丸めて事例を共有する。
+int squareId(int c,int k,int s) {
+    return 2+k*45+rankOf(c,s)*5+std::abs(s/9-4);
+}
+int relativeId(int c,int k,int s,int king,bool opponent) {
+    int x=std::min(5,std::abs(s/9-king/9));
+    int y=std::clamp(rankOf(c,s)-rankOf(c,king),-5,5);
+    return 680+opponent*990+66*k+11*x+5+y;
+}
+
 /// 駒の位置と両玉の距離の項を分け、探索時の乗算を減らす。
 struct Tables {
     int16_t home[32][82][81]{},away[32][82][81]{};
+    int16_t placement[32][82][81]{},enemy[32][82][81]{};
     Mask vicinity[82]{};
     /// 駒の働きを配置と玉からの距離に応じて数値化する。
     Tables() {
@@ -27,6 +39,8 @@ struct Tables {
                 if (i==Bishop||i==Horse) own+=center*3;
                 int close=attack[i]*std::max(0,6-d);
                 if (i==Knight&&d==2&&x==1&&rankOf(c,s)-rankOf(c,k)==2) close+=45;
+                placement[16*c+i][k][s]=weights[squareId(c,i,s)]+weights[relativeId(c,i,s,k,false)];
+                enemy[16*c+i][k][s]=weights[relativeId(c,i,s,k,true)];
                 home[16*c+i][k][s]=own+material[i];
                 away[16*c+i][k][s]=close;
             }
@@ -41,13 +55,21 @@ struct Control {
     int force=0,score=0;
 };
 
-Control activity(const Board &b,int c) {
+template<bool Record>
+Control activity(const Board &b,int c,std::vector<int16_t> *log,int sign) {
     Control a;
     Mask units=b.team[c],occ=b.occupied();
     int king=b.king[c],target=b.king[1-c];
     while (units) {
         int s=pop(units),code=b.sq[s],k=kind(code);
         a.score+=table.home[code][king][s]+table.away[code][target][s];
+        if constexpr (Record) {
+            log->push_back(sign*squareId(c,k,s));
+            log->push_back(sign*relativeId(c,k,s,king,false));
+            log->push_back(sign*relativeId(c,k,s,target,true));
+        } else {
+            a.score+=table.placement[code][king][s]+table.enemy[code][target][s];
+        }
         if (k==King) continue;
         Mask area=reach(code,s,occ);
         a.twice|=a.cover&area;
@@ -100,11 +122,63 @@ int pressure(const Board &b,int c,const Control &a,const Control &e) {
     if (b.hand[c][Rook]) danger+=14*amount(gaps);
     return score+danger*(7+std::min(a.force,14))/12;
 }
+
+// 玉の周りは、攻め駒が少ない段階と持駒が増えた段階とで係数を分ける。
+template<bool Record>
+int interaction(const Board &b,int c,const Control &a,const Control &e,
+                std::vector<int16_t> *log,int sign) {
+    int delta=0;
+    auto add=[&](int i) {
+        if constexpr (Record) log->push_back(sign*i);
+        else delta+=weights[i];
+    };
+    Mask units=b.team[c]&~b.pieces[King];
+    while (units) {
+        int s=pop(units),k=kind(b.sq[s]);
+        int support=!!(a.cover&bit(s))+!!(a.twice&bit(s));
+        int risk=!!(e.cover&bit(s))+!!(e.twice&bit(s))+3*!!(e.pawns&bit(s));
+        add(2660+36*k+18*(b.turn==c)+risk*3+support);
+    }
+    for (int k=1;k<=Gold;k++) {
+        int n=b.hand[c][k];
+        if (n) add(3200+k*8+std::min(n,7));
+    }
+    int king=b.king[1-c];
+    Mask ring=geo.step[King][king],near=table.vicinity[king];
+    Mask strong=(a.cover&~e.cover)|(a.twice&~e.twice);
+    int stage=std::min(3,a.force/4);
+    int start=3264+stage*160;
+    add(start+amount(ring&a.cover));
+    add(start+10+amount(ring&strong));
+    add(start+20+amount(ring&e.cover));
+    add(start+30+amount(ring&e.twice));
+    add(start+40+amount(ring&~(b.team[1-c]|a.cover)));
+    add(start+50+amount(near&strong));
+    add(start+80+amount(near&a.cover));
+    add(start+110+amount(near&e.cover));
+    add(start+140+amount(ring&a.twice));
+    add(3910+amount(a.cover));
+    add(4000+amount(a.twice));
+    return delta;
+}
+
+template<bool Record>
+int evaluate(const Board &b,std::vector<int16_t> *log) {
+    Control us=activity<Record>(b,b.turn,log,1),them=activity<Record>(b,1-b.turn,log,-1);
+    int score=us.score-them.score+pressure(b,b.turn,us,them)-pressure(b,1-b.turn,them,us);
+    score+=interaction<Record>(b,b.turn,us,them,log,1)-interaction<Record>(b,1-b.turn,them,us,log,-1);
+    if constexpr (Record) log->push_back(1);
+    else score+=weights[1];
+    return score+25;
+}
+}
+
+int extract(const Board &b,std::vector<int16_t> &log) {
+    log.clear();
+    return evaluate<true>(b,&log);
 }
 
 int value(const Board &b) {
-    Control us=activity(b,b.turn),them=activity(b,1-b.turn);
-    int score=us.score-them.score+pressure(b,b.turn,us,them)-pressure(b,1-b.turn,them,us);
-    return std::clamp(score+25,-25000,25000);
+    return std::clamp(evaluate<false>(b,nullptr),-25000,25000);
 }
 }
