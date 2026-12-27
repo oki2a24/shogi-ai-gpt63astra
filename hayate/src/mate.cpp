@@ -11,12 +11,15 @@ struct ProofNode {
     Move best=0;
     int length=0;
 };
+/// 世代と残り深さで区別される証明数の記録。
 struct Saved {
     uint64_t key=0;
     unsigned epoch=0;
     ProofNode proof;
 };
+/// 指し手と同点時の優先度、子局面の探索結果。
 struct Choice {Move m;int bias;ProofNode sub;};
+/// その深さの候補と循環検査用の局面識別子。
 struct Level {Choice choices[768];uint64_t id;};
 
 constexpr ProofNode Lost{Huge,0},Won{0,Huge};
@@ -35,6 +38,7 @@ int priority(const Position& p,Move m,bool attackSide){
 }
 }
 
+/// 詰み探索用の作業領域。通常探索の置換表とは共有しない。
 struct Mate::Data {
     std::vector<Saved> cache=std::vector<Saved>(1<<17);
     std::unique_ptr<Level[]> levels{new Level[Depth+1]};
@@ -43,17 +47,21 @@ struct Mate::Data {
     const std::atomic<bool>* stop;
     bool halt,cut;
     uint64_t limit,nodes;
+    /// 指定キーの格納場所を返す。
     Saved& access(uint64_t key){
         return cache[(key^(key>>23)^(key>>41))&(cache.size()-1)];
     }
+    /// 同じ世代と局面の証明数を返し、未探索なら初期値を返す。
     ProofNode get(uint64_t key){
         auto& item=access(key);
         return item.epoch==epoch&&item.key==key?item.proof:ProofNode{};
     }
+    /// 探索を打ち切る条件が成立したか調べる。
     bool done(){
         return halt=stop->load(std::memory_order_relaxed)||(limit&&nodes>=limit)||
             (!(nodes&15)&&Time::now()>=deadline);
     }
+    /// 証明数または反証数が親から渡された閾値に達するまで探索する。
     ProofNode visit(const Position& p,int ply,int phi,int delta){
         if(done())return {};
         nodes++;
@@ -120,6 +128,7 @@ struct Mate::Data {
         }
     }
 
+    /// 証明表から代表手順を復元し、最終局面まで合法性を確認する。
     bool line(Position q,std::vector<Move>& pv){
         for(int n=0;n<=Depth;n++){
             Moves all;

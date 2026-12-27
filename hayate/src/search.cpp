@@ -17,6 +17,7 @@ struct Entry {
     /// 根から数えた詰み得点に変換する。
     int score(int n) const {return value>=Terminal?value-n:value<=-Terminal?value+n:value;}
 };
+/// 同じ添字の候補を一度に確認できるよう、置換表を4個ずつまとめる。
 struct alignas(64) Bucket {Entry slot[4];};
 static_assert(sizeof(Bucket)==64);
 
@@ -75,6 +76,7 @@ int historyKey(const Position& p,Move m){return (p.mover(m)+8*up(m))*81+to(m);}
 constexpr int Kinds=16*81;
 }
 
+/// 各深さの局面、手の履歴と置換表を所有する。
 struct Search::Data {
     std::vector<Bucket> table;
     int generation=0;
@@ -97,6 +99,7 @@ struct Search::Data {
             for(int i=1;i<768;i++)
                 reductions[d][i]=int(.55+std::log(d)*std::log(i)/2.17);
     }
+    /// 一致する項目を探し、なければ古く浅い項目を上書き候補として返す。
     Entry* locate(uint64_t key,bool& hit){
         Bucket& bucket=table[uint64_t(Set(key)*table.size()>>64)];
         int low=10000;
@@ -113,6 +116,7 @@ struct Search::Data {
         hit=false;
         return replace;
     }
+    /// 得点の上下限と距離を記録する。深い探索の結果を優先する。
     void store(Entry* e,uint64_t key,int d,int n,int v,int ev,Move m,int bound){
         if(e->key==key){
             if(!m)m=e->move;
@@ -121,11 +125,12 @@ struct Search::Data {
         *e={key,m,int16_t(v+(v>=Terminal?n:v<=-Terminal?-n:0)),int16_t(ev),
             uint8_t(d),uint8_t(generation|bound)};
     }
+    /// 停止信号、節点数、時計を検査する。
     bool ended(){
         return halt=stop->load(std::memory_order_relaxed)||(b->nodes && nodes>=b->nodes)||
             (!(nodes&31)&&Time::now()>=b->hard);
     }
-    // 仮想パスより前の履歴は反復の根拠にしない。
+    /// 仮想パスより前の履歴は反復の根拠にしない。
     int cycle(int n,int start){
         int idx=root+n;
         if(!historical[trail[idx].id>>52])start=std::max(start,root);
@@ -142,9 +147,11 @@ struct Search::Data {
         }
         return Infinity;
     }
+    /// 応手履歴の参照に使う直前の着手の添字を返す。
     int previous(int n){
         return f[n].last?historyKey(f[n-1].p,f[n].last):0;
     }
+    /// 置換表の手、得な駒取り、過去に有効だった応手を優先する。
     void order(Frame& a,Move tt,int prev,bool quiet){
         auto& p=a.p;
         for(int i=0;i<a.moves.n;i++){
@@ -161,6 +168,7 @@ struct Search::Data {
             a.order[i]=s*1024+1023-i;
         }
     }
+    /// 枝刈りに成功した静かな手を強化し、それより前に調べた手を減点する。
     void train(Frame& a,int d,int prev,int index){
         auto& p=a.p;
         Move best=a.moves.data[index];
@@ -175,6 +183,7 @@ struct Search::Data {
             if(prev)adjust(follow[prev][historyKey(p,m)],delta);
         }
     }
+    /// 主変化探索を行い、指定深さからは静止探索に移る。
     int solve(int n,int depth,int alpha,int beta,int start,bool canPass);
 };
 
