@@ -1,7 +1,7 @@
 CXXFLAGS ?= -O3
 FLAGS = -std=c++20 -Wall -Wextra -Wpedantic -pthread -Isrc
-CORE = build/rules.o build/value.o build/search.o
-TESTS = build/rules-test build/value-test build/search-test
+CORE = build/rules.o build/value.o build/search.o build/mate.o
+TESTS = build/rules-test build/value-test build/search-test build/mate-test
 .PHONY: all test
 all: $(CORE)
 
