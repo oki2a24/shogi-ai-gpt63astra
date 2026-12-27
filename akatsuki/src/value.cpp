@@ -41,8 +41,8 @@ struct Tables {
                 if (i==Knight&&d==2&&x==1&&rankOf(c,s)-rankOf(c,k)==2) close+=45;
                 placement[16*c+i][k][s]=weights[squareId(c,i,s)]+weights[relativeId(c,i,s,k,false)];
                 enemy[16*c+i][k][s]=weights[relativeId(c,i,s,k,true)];
-                home[16*c+i][k][s]=own+material[i];
-                away[16*c+i][k][s]=close;
+                home[16*c+i][k][s]=own+material[i]+placement[16*c+i][k][s];
+                away[16*c+i][k][s]=close+enemy[16*c+i][k][s];
             }
         }
     }
@@ -60,6 +60,16 @@ Control activity(const Board &b,int c,std::vector<int16_t> *log,int sign) {
     Control a;
     Mask units=b.team[c],occ=b.occupied();
     int king=b.king[c],target=b.king[1-c];
+    if constexpr (!Record) {
+        Mask pawns=units&b.pieces[Pawn];
+        a.cover=a.pawns=c?(pawns&geo.live[1][Pawn])<<1:(pawns&geo.live[0][Pawn])>>1;
+        a.light=a.pawns;
+        units^=pawns;
+        while (pawns) {
+            int s=pop(pawns);
+            a.score+=table.home[16*c+Pawn][king][s]+table.away[16*c+Pawn][target][s];
+        }
+    }
     while (units) {
         int s=pop(units),code=b.sq[s],k=kind(code);
         a.score+=table.home[code][king][s]+table.away[code][target][s];
@@ -67,8 +77,7 @@ Control activity(const Board &b,int c,std::vector<int16_t> *log,int sign) {
             log->push_back(sign*squareId(c,k,s));
             log->push_back(sign*relativeId(c,k,s,king,false));
             log->push_back(sign*relativeId(c,k,s,target,true));
-        } else {
-            a.score+=table.placement[code][king][s]+table.enemy[code][target][s];
+            a.score-=table.placement[code][king][s]+table.enemy[code][target][s];
         }
         if (k==King) continue;
         Mask area=reach(code,s,occ);
@@ -132,12 +141,20 @@ int interaction(const Board &b,int c,const Control &a,const Control &e,
         if constexpr (Record) log->push_back(sign*i);
         else delta+=weights[i];
     };
+    // 下位と上位を64ビットずつ走査し、各マスの利きを変数シフトだけで調べる。
     Mask units=b.team[c]&~b.pieces[King];
-    while (units) {
-        int s=pop(units),k=kind(b.sq[s]);
-        int support=!!(a.cover&bit(s))+!!(a.twice&bit(s));
-        int risk=!!(e.cover&bit(s))+!!(e.twice&bit(s))+3*!!(e.pawns&bit(s));
-        add(2660+36*k+18*(b.turn==c)+risk*3+support);
+    for (int offset:{0,64}) {
+        uint64_t support=a.cover>>offset,backup=a.twice>>offset;
+        uint64_t threats=e.cover>>offset,multi=e.twice>>offset,pawns=e.pawns>>offset;
+        uint64_t half=units>>offset;
+        while (half) {
+            int n=std::countr_zero(half);
+            half&=half-1;
+            int k=kind(b.sq[offset+n]);
+            int defenders=((support>>n)&1)+((backup>>n)&1);
+            int risk=((threats>>n)&1)+((multi>>n)&1)+3*((pawns>>n)&1);
+            add(2660+36*k+18*(b.turn==c)+risk*3+defenders);
+        }
     }
     for (int k=1;k<=Gold;k++) {
         int n=b.hand[c][k];

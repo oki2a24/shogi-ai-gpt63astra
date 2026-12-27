@@ -110,6 +110,15 @@ constexpr int indexOf(Key key) {return (key>>42)&0x3fff;}
 }
 
 struct Search::State {
+    /// 置換表に残らなかった静的評価を保存する。
+    struct Static {Key key=0; int score=0; bool valid=false;};
+    Static cached[65536]{};
+    /// 完全な局面キーが一致したときだけ静的評価を再利用する。
+    int staticValue(const Board &b) {
+        Static &v=cached[(b.key>>27)&65535];
+        if (!v.valid||v.key!=b.key) v={b.key,value(b),true};
+        return v.score;
+    }
     std::vector<Bucket> tt;
     std::unique_ptr<Memory> stats=std::make_unique<Memory>();
     Frame stack[MaxPly+2];
@@ -219,7 +228,7 @@ struct Search::State {
         if (hit&&!main&&!root&&e.depth>=std::max(depth,0)&&
             ((ttScore>=beta&&(e.tag&Lower))||(ttScore<=alpha&&(e.tag&Upper))||(e.tag&3)==Exact))
             return ttScore;
-        int eval=check?0:hit?e.eval:value(b);
+        int eval=check?0:hit?e.eval:staticValue(b);
         f.eval=eval;
         bool improving=ply>=2&&eval>stack[ply-2].eval;
         int best=ply-Mate;
@@ -356,6 +365,7 @@ struct Search::State {
 Search::Search(int mb):state(std::make_unique<State>(mb)) {}
 Search::~Search()=default;
 void Search::reset() {
+    std::fill_n(state->cached,65536,State::Static{});
     std::fill(state->tt.begin(),state->tt.end(),Bucket{});
     state->stats=std::make_unique<Memory>();
     for (auto &f:state->stack) f.killers[0]=f.killers[1]=0;
