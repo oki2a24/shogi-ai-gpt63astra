@@ -17,9 +17,12 @@ build/%.o: src/%.cpp Makefile | build
 	$(CXX) $(FLAGS) $(CXXFLAGS) -MMD -MP -c $< -o $@
 build/test-%: tests/%.cpp $(OBJECTS) $(wildcard src/*.h)
 	$(CXX) $(FLAGS) $(CXXFLAGS) -UNDEBUG $< $(OBJECTS) -o $@
-test: Hayate build/test-position build/test-evaluate build/test-search
+build/sample: tools/sample.cpp $(OBJECTS)
+	$(CXX) $(FLAGS) $(CXXFLAGS) $^ -o $@
+test: Hayate build/sample build/test-position build/test-evaluate build/test-search
 	./build/test-position
 	./build/test-evaluate
 	./build/test-search
 	python3 tests/usi.py
+	python3 tests/sample.py
 -include $(OBJECTS:.o=.d) build/main.d
