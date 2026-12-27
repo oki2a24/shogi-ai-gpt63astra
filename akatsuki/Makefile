@@ -11,6 +11,9 @@ build/%.o: src/%.cpp Makefile | build
 	$(CXX) $(FLAGS) $(CXXFLAGS) -MMD -MP -c $< -o $@
 build/%-test: tests/%.cpp $(CORE) $(wildcard src/*.hpp)
 	$(CXX) $(FLAGS) $(CXXFLAGS) -UNDEBUG $< $(CORE) -o $@
-test: $(TESTS)
+test: $(TESTS) build/games
 	@set -e; for t in $(TESTS); do ./$$t; done
+	python3 tests/games.py
 -include $(wildcard build/*.d)
+build/games: tools/games.cpp $(CORE)
+	$(CXX) $(FLAGS) $(CXXFLAGS) $^ -o $@
