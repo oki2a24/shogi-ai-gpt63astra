@@ -26,3 +26,16 @@ shasum -a 256 "$work/a" "$work/model-a"
 
 - 棋譜 a のSHA-256 は `5a9721056ab611d90868aa437b62b3c7b027d7416f63a56bd13ce9e4d284c740`。
 - 1万局の係数のSHA-256 は `de2bcecf423bd811cdcfae9889687fd688e430462b58605921db737b2cf3d2f6`。
+
+## 2万局版
+
+同じ初期版で番号10000～19999を追加し、合わせて学習1,520,016局面、検証167,119局面を用いた。この集合で基本評価と補正後を比べると勝敗対数損失は0.612011から0.583446、一致率は66.0314%から67.7191%。[1万局のログ](../results/train-a.txt) と [2万局のログ](../results/train-b.txt) は検証集合が違う。採否の判断には同一開始手順の対疾風戦も使った。
+
+```sh
+"$work/akatsuki/build/games" 10000 10000 3600 7 > "$work/b"
+cat "$work/a" "$work/b" | akatsuki/build/fit 12 > "$work/model-b"
+shasum -a 256 "$work/b" "$work/model-b"
+```
+
+- 棋譜 b のSHA-256 は `617f560f490bcc1b7c2fdeeded46fc3d6f84223d8b0459309534ed8ea013cb3a`。
+- 2万局の係数のSHA-256 は `e6f27455d109f9f1a9ce0a0657cc3b4af5d7626ddc750807095a4e9a3e3251aa`。
