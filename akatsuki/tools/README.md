@@ -61,3 +61,16 @@ shasum -a 256 "$work/c" "$work/model-c"
 ```sh
 cmp "$work/model-c" akatsuki/src/model.inc
 ```
+
+## 今回保存した棋譜
+
+作業先の `akatsuki/build/Akatsuki-1.0-training.zip`（Git管理外）に全25,000局の棋譜と教師値を保存した。ZIPのSHA-256は `514ab663de86a3fb43b5fadc15715c4b1b121a169f500bcc6f630f617098898f`。生成器のSHA-256は最初の2万局が `c862f2260dfd52699356fb523a9e821a424aedcc48f50fa5f777d29b89dff5a8`、残り5千局が `cf1dd494da20de4fca1033f4ebeb5cf33c8ef1e1a55b01ac0a412269130d5acc`。
+
+`akatsuki/` から以下で再生と係数の照合ができる。[別実装の審判で全2,760,112手を再生した記録](../results/corpus.txt) は着手の合法性と学習用・検証用の局面数の確認であり、探索値の正解性を判定するものではない。
+
+```sh
+python3 tests/corpus.py
+make -j4 build/fit
+unzip -p build/Akatsuki-1.0-training.zip games-a games-b games-c | build/fit 12 > build/replayed.inc
+cmp src/model.inc build/replayed.inc
+```
