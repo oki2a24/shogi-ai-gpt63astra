@@ -56,6 +56,11 @@ void modes() {
         for(int ply=0;ply<160;ply++){
             Moves all,checks,forcing;
             generate(p,all);
+            // why: 探索から渡す王手駒の集合を使っても合法手の順序と件数を変えない。
+            Moves cached;
+            generateKnown(p,cached,All,checkers(p));
+            assert(cached.n==all.n);
+            for(int j=0;j<all.n;j++)assert(cached.data[j]==all.data[j]);
             generate(p,checks,Checks);
             generate(p,forcing,Tactics);
             int c=0,t=0;

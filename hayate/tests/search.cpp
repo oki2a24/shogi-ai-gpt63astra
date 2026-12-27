@@ -54,6 +54,10 @@ void repeat(Search& search){
             if(i==11){
                 b.choices={m};
                 assert(search.think(p,past,b,false).score==(check?Win-1:0));
+                // why: 検索用の短い索引が衝突しても実際に一致する局面だけを数える。
+                auto earlier=past;
+                for(auto& e:earlier)e.id^=0x80;
+                assert(std::abs(search.think(p,earlier,b,false).score)<Terminal);
             }
             play(p,m);
         }

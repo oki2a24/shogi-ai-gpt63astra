@@ -23,6 +23,7 @@ static_assert(sizeof(Bucket)==64);
 /// 局面ごとに再利用する領域。応手の調査は必ず次の段で行う。
 struct Frame {
     Position p;
+    Set checks;
     Moves moves;
     int order[768],eval,len;
     Move line[Max],killer[2]{},last;
@@ -82,6 +83,8 @@ struct Search::Data {
     Move reply[Kinds]{};
     int reductions[Max][768]{};
     std::vector<Event> trail;
+    // 上位12ビットが一度も出ていなければ、実戦の棋譜を遡る必要はない。
+    bool historical[4096];
     int root=0,sel=0;
     uint64_t nodes=0;
     bool halt=false;
@@ -125,6 +128,7 @@ struct Search::Data {
     // 仮想パスより前の履歴は反復の根拠にしない。
     int cycle(int n,int start){
         int idx=root+n;
+        if(!historical[trail[idx].id>>52])start=std::max(start,root);
         int seen=1;
         for(int i=idx-4;i>=start;i-=2){
             if(trail[i].id!=trail[idx].id||++seen<4)continue;
@@ -182,7 +186,7 @@ int Search::Data::solve(int n,int depth,int alpha,int beta,int start,bool canPas
     nodes++;
     sel=std::max(sel,n);
     auto& p=a.p;
-    bool check=inCheck(p),pv=beta-alpha>1,qs=depth<=0;
+    bool check=bool(a.checks),pv=beta-alpha>1,qs=depth<=0;
     trail[root+n]={p.id,check};
     if(n){
         int repeat=cycle(n,start);
@@ -213,7 +217,7 @@ int Search::Data::solve(int n,int depth,int alpha,int beta,int start,bool canPas
         alpha=std::max(alpha,best);
         // 主変化の末尾でも、成りや駒取りに限らず即詰みを確認する。
         if(pv&&depth>=-1){
-            generate(p,a.moves,Checks);
+            generateKnown(p,a.moves,Checks,a.checks);
             for(Move m:a.moves){
                 child.p=p;
                 play(child.p,m);
@@ -235,6 +239,7 @@ int Search::Data::solve(int n,int depth,int alpha,int beta,int start,bool canPas
             child.p=p;
             child.p.turn^=1;
             child.p.id^=1;
+            child.checks=0;
             child.last=0;
             int reduce=3+depth/4+std::min(3,(est-beta)/250);
             int pass=-solve(n+1,depth-reduce,-beta,-beta+1,root+n+1,false);
@@ -244,7 +249,7 @@ int Search::Data::solve(int n,int depth,int alpha,int beta,int start,bool canPas
         }
     }
     if(!qs&&n&&depth>=5&&!tt&&!check)--depth;
-    generate(p,a.moves,qs?Tactics:All);
+    generateKnown(p,a.moves,qs?Tactics:All,a.checks);
     if(!a.moves.n)return (!qs||check)?n-Win:best;
     if(n==0&&!b->choices.empty()){
         auto& allow=b->choices;
@@ -276,7 +281,8 @@ int Search::Data::solve(int n,int depth,int alpha,int beta,int start,bool canPas
         child.p=p;
         play(child.p,m);
         child.last=m;
-        bool gives=inCheck(child.p);
+        child.checks=checkers(child.p);
+        bool gives=bool(child.checks);
         if(!qs&&prune&&!gives){
             if(quiet){
                 ++quiets;
@@ -353,9 +359,12 @@ Result Search::think(const Position& p,std::span<const Event> past,const Budget&
     a.trail.assign(past.begin(),past.end());
     if(!past.empty()&&past.back().id==p.id)a.trail.pop_back();
     a.root=int(a.trail.size());
+    std::memset(a.historical,0,sizeof a.historical);
+    for(auto e:a.trail)a.historical[e.id>>52]=true;
     a.trail.resize(a.root+Max+2);
     auto& node=a.f[0];
     node.p=p;
+    node.checks=checkers(p);
     node.last=0;
     generate(p,node.moves);
     Result r;

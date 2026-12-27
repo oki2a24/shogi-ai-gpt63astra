@@ -338,11 +338,10 @@ void list(const Position& p,Moves& out,Set legalTargets){
 }
 }
 
-void generate(const Position& p,Moves& out,Mode mode){
+void generateKnown(const Position& p,Moves& out,Mode mode,Set checks){
     out.n=0;
     if(mode==Checks&&p.king[1-p.turn]==None)return;
     int k=p.king[p.turn];
-    Set checks=attackers(p,k,1-p.turn,p.occ());
     Set targets=Full;
     if(checks){
         int a=take(checks);

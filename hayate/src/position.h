@@ -67,6 +67,11 @@ inline bool threatened(const Position& p,int side){
     return attackers(p,p.king[side],side^1,p.occ())!=0;
 }
 inline bool inCheck(const Position& p){return threatened(p,p.turn);}
-void generate(const Position& p,Moves& out,Mode mode=All);
+inline Set checkers(const Position& p){return attackers(p,p.king[p.turn],p.turn^1,p.occ());}
+/// 同じ局面で計算した王手駒集合を再利用する。
+void generateKnown(const Position& p,Moves& out,Mode mode,Set checks);
+inline void generate(const Position& p,Moves& out,Mode mode=All){
+    generateKnown(p,out,mode,checkers(p));
+}
 bool declareWin(const Position& p);
 }
