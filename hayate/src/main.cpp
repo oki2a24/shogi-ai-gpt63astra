@@ -1,6 +1,7 @@
 #include "search.h"
 #include "mate.h"
 #include "book.h"
+#include "clock.h"
 #include <algorithm>
 #include <charconv>
 #include <iostream>
@@ -95,18 +96,9 @@ struct Request {
             if(limited)return;
             fixed=1000;
         }
-        int left=std::max(0,remain);
-        int available=fixed>=0?fixed:left+byo;
-        int safe=std::max(0,available-std::min(overhead,std::max(6,available/3)));
-        int soft=safe,hard=safe;
-        if(fixed<0&&left>0){
-            int horizon=std::clamp(52-ply/3,18,44);
-            int64_t target=int64_t(left)/horizon+byo+int64_t(inc)*9/10;
-            soft=std::min<int64_t>(safe,target);
-            hard=std::min<int64_t>(safe,target+std::min<int64_t>(target*2,left/8));
-        }
-        budget.soft=begin+milliseconds(soft);
-        budget.hard=begin+milliseconds(hard);
+        auto amount=allocate(fixed,remain,byo,inc,overhead,ply);
+        budget.soft=begin+milliseconds(amount.soft);
+        budget.hard=begin+milliseconds(amount.hard);
     }
 };
 
@@ -128,7 +120,7 @@ class Engine {
     Mate mate;
     Book book;
     bool useBook=true;
-    int mb=64,overhead=60;
+    int mb=64,overhead=100;
     std::unique_ptr<Search> search;
     std::thread worker;
     std::atomic<bool> stop{false};
@@ -154,7 +146,7 @@ class Engine {
         auto deadline=Time::time_point::max();
         if(amount!="infinite"){
             int ms=number(amount,0);
-            deadline=begin+milliseconds(ms-std::min(overhead,ms/4));
+            deadline=begin+milliseconds(allocate(ms,0,0,0,overhead,0).hard);
         }
         stop=false;
         silent=false;
@@ -230,7 +222,7 @@ public:
                  "option name USI_Hash type spin default 64 min 1 max 1024\n"
                  "option name UseBook type check default true\n"
                  "option name USI_Ponder type check default false\n"
-                 "option name MoveOverhead type spin default 60 min 0 max 5000\nusiok");
+                 "option name MoveOverhead type spin default 100 min 0 max 5000\nusiok");
         }else if(cmd=="go"){
             pending.clear();
             run(w,begin);

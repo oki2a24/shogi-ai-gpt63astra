@@ -19,12 +19,13 @@ build/test-%: tests/%.cpp $(OBJECTS) $(wildcard src/*.h)
 	$(CXX) $(FLAGS) $(CXXFLAGS) -UNDEBUG $< $(OBJECTS) -o $@
 build/sample build/bench: build/%: tools/%.cpp $(OBJECTS)
 	$(CXX) $(FLAGS) $(CXXFLAGS) $^ -o $@
-test: Hayate build/sample build/test-position build/test-evaluate build/test-search build/test-mate build/test-book
+test: Hayate build/sample build/test-position build/test-evaluate build/test-search build/test-mate build/test-book build/test-clock
 	./build/test-position
 	./build/test-evaluate
 	./build/test-search
 	./build/test-mate
 	./build/test-book
+	./build/test-clock
 	python3 tests/usi.py
 	python3 tests/sample.py
 -include $(OBJECTS:.o=.d) build/main.d
