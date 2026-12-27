@@ -119,7 +119,7 @@ class Engine {
     Game game;
     Mate mate;
     Book book;
-    bool useBook=true;
+    bool useBook=true,ponderOutput=false;
     int mb=64,overhead=100;
     std::unique_ptr<Search> search;
     std::thread worker;
@@ -179,7 +179,7 @@ class Engine {
         auto answer=search->think(game.p,game.past,q.budget,stop,
             [begin](const Result& r){display(r,begin);});
         std::string text="bestmove "+name(answer.best());
-        if(answer.pv.size()>1)text+=" ponder "+name(answer.pv[1]);
+        if(ponderOutput&&answer.pv.size()>1)text+=" ponder "+name(answer.pv[1]);
         return text;
     }
     void run(const Lines& words,Time::time_point begin){
@@ -247,6 +247,7 @@ public:
                     int requested=std::clamp(number(w[4],mb),1,1024);
                     if(mb!=requested){mb=requested;search.reset();}
                 }
+                if(w[2]=="USI_Ponder")ponderOutput=w[4]=="true";
                 if(w[2]=="UseBook")useBook=w[4]=="true";
                 if(w[2]=="MoveOverhead")overhead=std::clamp(number(w[4],overhead),0,5000);
             }

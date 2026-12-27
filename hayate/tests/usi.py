@@ -63,6 +63,20 @@ class Session(unittest.TestCase):
         self.assertIn('invalid', self.read('info string')[-1])
         self.assertEqual(self.read('bestmove')[-1].split()[1], '3c3d')
 
+    def test_ponder_option(self):
+        """予想応手の出力をUSI_Ponderで切り替える。"""
+        # why: 予測読みを使わないGUIへは最善手だけを返し、設定を有効にしたら合法な予想応手を付ける。
+        for setting in (None, 'true', 'false'):
+            if setting:
+                self.send('setoption name USI_Ponder value '+setting)
+            self.send('position startpos', 'go depth 4 searchmoves 7g7f')
+            lines = self.read('bestmove')
+            pv = lines[-2].split(' pv ')[1].split()
+            expected = 'bestmove 7g7f'
+            if setting == 'true':
+                expected += ' ponder '+pv[1]
+            self.assertEqual(lines[-1], expected)
+
     def test_wait_and_stop(self):
         """無限解析と予測読みから正確に一度だけ答えを返す。"""
         # why: 探索が早く終わっても先に返すと、GUIの次の指示がずれる。
