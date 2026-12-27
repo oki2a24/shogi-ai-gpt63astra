@@ -1,0 +1,16 @@
+400000 14 33 7g7f 3c3d 8h2b+ 3a2b B*4e 4a5b 4e3d B*6e 3i3h 6e7f 7i7h 7f5d 3d1f 5b4b
+400000 15 -86 6c6d 8h7h 5b6c 7g8f 6c7d 7h6i 7b6c 8i7g 3b4c 7f7e 7d8d 3g3f 8b7b 4i5i 7c7d 7e7d 8d7d
+400000 17 -54 2g2h 3f3g+ 2i3g 3b3g+ 1f1e 3g2h 5e5d 6c7c B*5e P*3g 5d5c+ R*5i S*9f 8c8d 5e4d 5i1i+ 4d1a+
+400000 15 275 3e4f 4g4f G*8d 9e8d 8c8d 1e2d B*1d B*1e 3g4f 2d3c 1d5h+ 6h5h 4f4i G*5i 4i1i
+400000 15 -78 5i5h 4h3g+ 2b1b 3g1i B*1g 3e3d 1b1c 3c2e L*3e 3d4c 1g2h 1i2h 5h2h 4c1c B*3a B*2b
+400000 11 59 3a3b+ 1e1f 9f9d 9c9d 8g8f 1f1g+ 8f8e 8d8e 5f6e 1i1h 3d4d
+400000 11 -216 N*3e 6d5f 1b5f 5d5e 5f5e S*6d 5e6d 6c6d S*7a 8b9c 3e4c+ 4b4c 3a3b+ B*5d 8f8e
+400000 9 85 G*6b G*8a 6b7b 8a7b L*5e N*7f 5e5d 7f6h+ 7h6h 1i1h P*5h G*7a
+build/bench0 3200000 nodes 3.98021 s 803978 nps
+build/bench-test 3200000 nodes 2.69565 s 1187095 nps
+build/bench0 3200000 nodes 4.00741 s 798521 nps
+build/bench-test 3200000 nodes 3.17894 s 1006623 nps
+build/bench0 3200000 nodes 4.06287 s 787620 nps
+build/bench-test 3200000 nodes 2.7289 s 1172633 nps
+build/bench0 中央値 798521
+build/bench-test 中央値 1172633

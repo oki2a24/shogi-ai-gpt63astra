@@ -108,7 +108,13 @@ inline Mask attackers(const Board &b,int s,int c,Mask occ) {
     return threats&ours;
 }
 Board read(std::string sfen);
-Board play(Board p,Move m);
+/// 移動元を空ける王手と移動先からの王手を安全側に見積もる。
+inline bool mayCheck(const Board &b,Move m) {
+    int c=b.turn^1,s=b.king[c];
+    if (!drop(m)&&((cross(s,0)|diagonal(s,0))&bit(from(m)))) return true;
+    return reach(16*c+b.after(m),s,0)&bit(to(m));
+}
+Board play(const Board &before,Move m);
 /// 王手中は常に全回避手、平時は指定により取りと成りだけを生成する。
 void generate(const Board&,List&,bool tactical=false);
 Move findMove(const Board&,const std::string&);

@@ -114,7 +114,8 @@ Board read(std::string sfen) {
     return p;
 }
 
-Board play(Board p,Move m) {
+Board play(const Board &before,Move m) {
+    Board p=before;
     int c=p.turn,t=to(m),k=p.after(m);
     if (drop(m)) {
         --p.hand[c][k];

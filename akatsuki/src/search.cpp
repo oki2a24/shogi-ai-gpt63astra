@@ -89,8 +89,10 @@ struct Frame {
 
     /// 残った候補中で最優先の手だけを先頭へ送る。
     Move pick(int i) {
+        int high=order[i];
+        for (int j=i+1;j<list.size;j++) high=std::max(high,order[j]);
         int top=i;
-        for (int j=i+1;j<list.size;j++) if (order[j]>order[top]) top=j;
+        while (order[top]!=high) ++top;
         std::swap(order[top],order[i]);
         std::swap(list.moves[top],list.moves[i]);
         return list.moves[i];
@@ -264,10 +266,13 @@ struct Search::State {
                 if (eval+gain(b,m)+180<alpha) continue;
                 if (!sound(b,m,-65)) continue;
             }
+            int hist=noisy?0:history(b,m,ply);
+            bool prune=tried&&!root&&!check&&!danger&&best>-Win&&!qs;
+            if (prune&&!noisy&&!main&&depth<=5&&tried>=3+depth*depth*(improving?2:1)
+                &&!mayCheck(b,m)) continue;
             Board child=play(b,m);
             bool gives=child.check;
-            int hist=noisy?0:history(b,m,ply);
-            bool prune=tried&&!root&&!check&&!danger&&!gives&&best>-Win&&!qs;
+            prune=prune&&!gives;
             if (prune) {
                 if (!noisy) {
                     int late=3+depth*depth*(improving?2:1);
