@@ -90,8 +90,26 @@ class Session(unittest.TestCase):
             self.assertLess((time.monotonic()-start)*1000, limit, command)
             self.assertNotIn('resign', lines[-1])
             self.assertTrue(any(' pv ' in x for x in lines))
+        self.send('go byoyomi 0')
+        self.assertNotIn('resign', self.read('bestmove', .15)[-1])
         self.send('go btime 0 wtime 0')
         self.assertNotIn('resign', self.read('bestmove', .2)[-1])
+
+    def test_forced(self):
+        """唯一の指し手を時計ありの場合だけ即答する。"""
+        # why: 選択の余地がないときは次の局面のために持ち時間を残す。
+        self.send('position sfen 8k/7G1/9/9/9/9/9/9/K8 w - 1', 'go btime 60000 wtime 60000')
+        self.assertEqual(self.read('bestmove', .2)[-1], 'bestmove 1a2b')
+        self.send('go depth 2')
+        self.assertTrue(any('depth 2 ' in x for x in self.read('bestmove')))
+
+    def test_ready_during_ponder(self):
+        """同期要求が探索終了の指示にならないことを確かめる。"""
+        # why: 予測読みの途中でGUIと同期してもponderhitへの応答を失わないようにする。
+        self.send('position startpos', 'go ponder movetime 100', 'isready')
+        self.assertFalse(any('bestmove' in x for x in self.read('readyok')))
+        self.send('ponderhit')
+        self.read('bestmove', .3)
 
     def test_terminal(self):
         """合法手なしと入玉宣言を区別する。"""

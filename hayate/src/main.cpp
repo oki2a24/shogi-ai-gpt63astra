@@ -78,7 +78,7 @@ struct Request {
             if(x<0)continue;
             ++i;
             if(k=="movetime")fixed=x;
-            if(k=="byoyomi")byo=x;
+            if(k=="byoyomi"){byo=x;remain=std::max(0,remain);}
             if(k==(p.turn?"wtime":"btime"))remain=x;
             if(k==(p.turn?"winc":"binc"))inc=x;
             if(k=="nodes"){budget.nodes=std::max(1,x);limited=true;}
@@ -160,7 +160,11 @@ class Engine {
         silent=false;
         worker=std::thread([this,begin,q]{
             std::string text;
+            Moves choices;
+            bool normal=!q.infinite&&!q.ponder&&!q.limited&&q.budget.choices.empty();
+            if(normal)generate(game.p,choices);
             if(declareWin(game.p)&&q.budget.choices.empty())text="bestmove win";
+            else if(choices.n==1)text="bestmove "+name(choices.data[0]);
             else{
                 auto answer=search->think(game.p,game.past,q.budget,stop,
                     [begin](const Result& r){display(r,begin);});
@@ -196,11 +200,13 @@ public:
             words.swap(pending);
             std::erase(words,"ponder");
             run(words,begin);
-        }else if(cmd=="position"||cmd=="isready"||cmd=="gameover"||cmd=="usinewgame"||cmd=="setoption"){
+        }else if(cmd=="isready"){
+            ready();
+            send("readyok");
+        }else if(cmd=="position"||cmd=="gameover"||cmd=="usinewgame"||cmd=="setoption"){
             finish(true);
             pending.clear();
             if(cmd=="position"&&!game.load(w))send("info string invalid position");
-            if(cmd=="isready"){ready();send("readyok");}
             if(cmd=="usinewgame"){if(search)search->reset();game=Game();}
             if(cmd=="setoption"&&w.size()>=5&&w[1]=="name"&&w[3]=="value"){
                 if(w[2]=="USI_Hash"){
