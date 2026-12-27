@@ -6,7 +6,10 @@ OBJECTS = $(MODULES:%=build/%.o)
 
 .SECONDARY: $(OBJECTS)
 .PHONY: all test
-all: build/test-position
+all: Hayate
+
+Hayate: $(OBJECTS) build/main.o
+	$(CXX) $(FLAGS) $(CXXFLAGS) $^ -o $@
 
 build:
 	mkdir -p build
@@ -14,8 +17,9 @@ build/%.o: src/%.cpp Makefile | build
 	$(CXX) $(FLAGS) $(CXXFLAGS) -MMD -MP -c $< -o $@
 build/test-%: tests/%.cpp $(OBJECTS) $(wildcard src/*.h)
 	$(CXX) $(FLAGS) $(CXXFLAGS) -UNDEBUG $< $(OBJECTS) -o $@
-test: build/test-position build/test-evaluate build/test-search
+test: Hayate build/test-position build/test-evaluate build/test-search
 	./build/test-position
 	./build/test-evaluate
 	./build/test-search
--include $(OBJECTS:.o=.d)
+	python3 tests/usi.py
+-include $(OBJECTS:.o=.d) build/main.d

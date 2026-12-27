@@ -1,0 +1,106 @@
+"""標準入出力だけから検証する。時刻は送信直前から計る。"""
+from pathlib import Path
+import os
+import select
+import subprocess
+import time
+import unittest
+
+
+class Session(unittest.TestCase):
+    """1テストごとに新しいUSIプロセスを検査する。"""
+
+    def setUp(self):
+        """インストール先と作業ディレクトリを意図的に変える。"""
+        path = Path(os.environ.get('ENGINE', Path(__file__).resolve().parents[1] / 'Hayate'))
+        self.process = subprocess.Popen([path.resolve()], cwd='/', stdin=subprocess.PIPE,
+                                        stdout=subprocess.PIPE, bufsize=0)
+        self.pending = bytearray()
+        self.send('usi')
+        self.ident = self.read('usiok')
+        self.send('setoption name USI_Hash value 4', 'isready')
+        self.read('readyok')
+        self.send('usinewgame')
+
+    def tearDown(self):
+        """探索中でも正常に終了するかを調べる。"""
+        self.send('quit')
+        self.assertEqual(self.process.wait(timeout=2), 0)
+        self.process.stdin.close()
+        self.process.stdout.close()
+
+    def send(self, *commands):
+        """改行区切りでコマンドをまとめて渡す。"""
+        self.process.stdin.write(('\n'.join(commands)+'\n').encode())
+
+    def read(self, target, timeout=3):
+        """指定の応答まで、GUIが観測できる行を読み込む。"""
+        limit = time.monotonic()+timeout
+        result = []
+        while True:
+            while b'\n' not in self.pending:
+                self.assertTrue(select.select([self.process.stdout], [], [],
+                                              max(0, limit-time.monotonic()))[0], result)
+                data = os.read(self.process.stdout.fileno(), 65536)
+                self.assertTrue(data, result)
+                self.pending.extend(data)
+            line, _, self.pending = self.pending.partition(b'\n')
+            result.append(line.decode())
+            if result[-1].startswith(target):
+                return result
+
+    def test_sequence(self):
+        """USI初期化、局面、候補、節点数指定を併用する。"""
+        # why: GUIが指定した候補の外に定跡や中断時の手が漏れないようにする。
+        self.assertTrue(any(x.startswith('id name Hayate') for x in self.ident))
+        self.send('position startpos moves 7g7f', 'go nodes 1200 searchmoves 8c8d')
+        lines = self.read('bestmove')
+        self.assertEqual(lines[-1].split()[1], '8c8d')
+        info = [x.split() for x in lines if x.startswith('info depth ')]
+        self.assertTrue(info)
+        self.assertLessEqual(int(info[-1][info[-1].index('nodes')+1]), 1200)
+        self.send('position startpos moves 7g7f 7g7f', 'go depth 2 searchmoves 3c3d')
+        self.assertIn('invalid', self.read('info string')[-1])
+        self.assertEqual(self.read('bestmove')[-1].split()[1], '3c3d')
+
+    def test_wait_and_stop(self):
+        """無限解析と予測読みから正確に一度だけ答えを返す。"""
+        # why: 探索が早く終わっても先に返すと、GUIの次の指示がずれる。
+        for mode, end in [('infinite', 'stop'), ('ponder movetime 120', 'ponderhit')]:
+            self.send('position startpos', f'go {mode} depth 2 searchmoves 2g2f')
+            self.read('info depth 2')
+            self.assertFalse(self.pending)
+            self.assertFalse(select.select([self.process.stdout], [], [], .02)[0])
+            self.send(end)
+            self.assertEqual(self.read('bestmove')[-1].split()[1], '2g2f')
+        self.send('go infinite', 'stop', 'isready')
+        self.assertEqual(sum(x.startswith('bestmove ') for x in self.read('readyok')), 1)
+        self.send('go infinite')
+
+    def test_clock(self):
+        """対局時計を外から計測する。"""
+        # why: 秒読みと加算を混同したり相手の持ち時間を使うと時間切れになる。
+        self.send('setoption name UseBook value false', 'position startpos moves 7g7f')
+        for command, limit in [('movetime 150',150), ('btime 88888 wtime 0 byoyomi 100',100),
+                               ('btime 9999 wtime 100 winc 5000',100),
+                               ('btime 1000 wtime 10000 byoyomi 200',1500)]:
+            start = time.monotonic()
+            self.send('go '+command)
+            lines = self.read('bestmove')
+            self.assertLess((time.monotonic()-start)*1000, limit, command)
+            self.assertNotIn('resign', lines[-1])
+            self.assertTrue(any(' pv ' in x for x in lines))
+        self.send('go btime 0 wtime 0')
+        self.assertNotIn('resign', self.read('bestmove', .2)[-1])
+
+    def test_terminal(self):
+        """合法手なしと入玉宣言を区別する。"""
+        # why: 入玉条件を満たすときだけUSIで勝利を宣言する。
+        for sfen, expected in [('7lk/7pG/7S1/9/9/9/9/9/K8 w - 1', 'resign'),
+                               ('RBGSKGSBR/PP7/9/9/9/9/9/9/4k4 b 2P 1', 'win')]:
+            self.send('position sfen '+sfen, 'go movetime 100')
+            self.assertEqual(self.read('bestmove')[-1], 'bestmove '+expected)
+
+
+if __name__ == '__main__':
+    unittest.main()
