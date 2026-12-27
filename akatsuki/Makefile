@@ -1,0 +1,16 @@
+CXXFLAGS ?= -O3
+FLAGS = -std=c++20 -Wall -Wextra -Wpedantic -pthread -Isrc
+CORE = build/rules.o
+TESTS = build/rules-test
+.PHONY: all test
+all: $(CORE)
+
+build:
+	mkdir -p $@
+build/%.o: src/%.cpp Makefile | build
+	$(CXX) $(FLAGS) $(CXXFLAGS) -MMD -MP -c $< -o $@
+build/%-test: tests/%.cpp $(CORE) $(wildcard src/*.hpp)
+	$(CXX) $(FLAGS) $(CXXFLAGS) -UNDEBUG $< $(CORE) -o $@
+test: $(TESTS)
+	@set -e; for t in $(TESTS); do ./$$t; done
+-include $(wildcard build/*.d)

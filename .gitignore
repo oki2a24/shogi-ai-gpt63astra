@@ -10,3 +10,6 @@
 # OS・Pythonの生成ファイル
 .DS_Store
 __pycache__/
+
+/akatsuki/build/
+/akatsuki/Akatsuki
