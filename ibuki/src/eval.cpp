@@ -1,4 +1,4 @@
-#include "eval.hpp"
+#include "learn.hpp"
 #include <cmath>
 namespace ibuki {
 namespace {
@@ -16,6 +16,19 @@ struct Cover{
 int distance(int a,int b){
     return std::max(std::abs(file(a)-file(b)),std::abs(rank(a)-rank(b)));
 }
+constexpr int weights[Features]={
+#include "weights.inc"
+};
+// 1～10 手番、20～699 配置、700～3669 玉との相対位置。
+int absolute(int s,int t){
+    return 20+t*45+rank(s)*5+std::min(file(s),8-file(s));
+}
+int relation(int s,int t,int k,bool enemy){
+    int dx=std::min(6,std::abs(file(s)-file(k)));
+    int dy=std::clamp(rank(s)-rank(k),-6,6)+6;
+    return 700+int(enemy)*1500+t*91+dx*13+dy;
+}
+int learnedHome[82][82][15],learnedAttack[82][82][15];
 int position[82][82][15],advance[82][82][15];
 const bool init=[]{
     for(int a=0;a<=81;a++) for(int s=0;s<81;s++){
@@ -33,6 +46,8 @@ const bool init=[]{
                 if(t>=Tokin) attack+=std::max(0,5-r)*5;
             }
             position[a][s][t]=home;
+            learnedHome[a][s][t]=weights[absolute(s,t)]+(a==None?0:weights[relation(s,t,a,false)]);
+            learnedAttack[a][s][t]=a==None?0:weights[relation(s,t,a,true)];
             advance[a][s][t]=attack;
         }
     }
@@ -86,10 +101,103 @@ int pressure(const Board& b,int c,const Cover& us,const Cover& them){
     v+=28*count((us.minor|hanging)&enemy&(b.type[B]|b.type[R]|b.type[Horse]|b.type[Dragon]));
     return v;
 }
+// 盤上駒に対する攻撃の強さと、味方の支えを同時に見る。
+inline int status(const Cover& us,const Cover& them,Bits x,int t,bool turn){
+    int def=(bool(us.all&x)+bool(us.twice&x));
+    int attack=(them.pawn&x)?5:(them.minor&x)?4:(them.twice&x)?3:
+               (them.heavy&x)?2:bool(them.all&x);
+    return 3800+((t*2+turn)*3+def)*6+attack;
+}
+template<bool Collect>
+int adjustment(const Board& b,int c,const Cover& us,const Cover& them,Sample* sample){
+    int correction=0,sign=(c==b.turn?1:-1);
+    auto use=[&](int f){
+        if constexpr(Collect) sample->terms.push_back(sign*f);
+        else correction+=weights[f];
+    };
+    int home=b.king[c]==None?None:orient(c,b.king[c]);
+    int k=b.king[1-c],opp=k==None?None:orient(c,k);
+    Bits own=b.side[c],enemy=b.side[1-c],pieces=own;
+    while(pieces){
+        int s=pop(pieces),z=orient(c,s),t=b.at(s);
+        if constexpr(Collect){
+            use(absolute(z,t));
+            if(home!=None) use(relation(z,t,home,false));
+            if(opp!=None) use(relation(z,t,opp,true));
+        }else{
+            correction+=learnedHome[home][z][t]+learnedAttack[opp][z][t];
+        }
+        if(t!=K) use(status(us,them,bit(s),t,c==b.turn));
+    }
+    int stage=std::min(3,us.force/2);
+    if(c==b.turn) use(1+std::min(8,us.force+them.force));
+    for(int t=P;t<=G;t++) if(int n=b.hand[c][t]){
+        use(4400+t*20+n);
+        use(4600+t*8+2*stage+(b.turn==c));
+    }
+    // 玉の隣接マスを前方、左右、後方に分類。味方と敵の占有も区別する。
+    Bits ring=step[K][k],r=ring,empty=full&~b.occ();
+    while(r){
+        int s=pop(r);
+        Bits x=bit(s);
+        int y=rank(orient(c,s))-rank(opp)+1;
+        int direction=2*y+(file(s)!=file(k));
+        int occupied=bool(x&own)+2*bool(x&enemy);
+        int our=bool(x&us.all)+bool(x&us.twice);
+        int their=bool(x&them.all)+bool(x&them.twice);
+        use(4700+(((stage*6+direction)*3+occupied)*3+our)*3+their);
+    }
+    Bits safe=us.all&~them.all;
+    int offset=5400+stage*240;
+    use(offset+count(ring&~(us.all|enemy)));
+    use(offset+10+count(ring&us.all));
+    use(offset+20+count(ring&safe));
+    use(offset+30+count(ring&us.twice));
+    use(offset+40+count(ring&them.twice));
+    use(offset+50+count(near[k]&safe));
+    use(offset+80+count(near[k]&them.all));
+    use(offset+110+count(near[k]&us.twice));
+    use(offset+140+count(near[k]&us.all));
+    use(offset+170+count(near[k]&own));
+    use(offset+200+count(near[k]&enemy));
+    // 持駒ごとの安全な王手地点。玉以外の守りと、攻方の支えの有無を分ける。
+    Bits holes=empty&~them.all;
+    for(int t:{G,S,N}) if(b.hand[c][t]){
+        Bits targets=step[16*(1-c)+t][k]&holes;
+        use(6400+((t*2+(c==b.turn))*7+count(targets))*7+count(targets&us.all));
+    }
+    use(7300+count(us.all));
+    use(7400+count(us.twice));
+    use(7500+count(safe));
+    use(7600+count(us.all&own));
+    use(7700+count(us.heavy&~own));
+    use(7800+count(us.all&camp(c)));
+    use(7900+count(us.all&enemy)+50*(c==b.turn));
+    use(8000+count(safe&enemy)+50*(c==b.turn));
+    // 支えられた駒打ちの候補が複数あるときの危険度を手駒の組合せと結びつける。
+    int stock=bool(b.hand[c][G])+2*bool(b.hand[c][S])+4*bool(b.hand[c][N])
+            +8*bool(b.hand[c][R])+16*bool(b.hand[c][B]);
+    use(8100+stock*18+9*(c==b.turn)+count(safe&ring&empty));
+    return correction;
+}
+int base(const Board& b,const Cover& us,const Cover& them){
+    return pressure(b,b.turn,us,them)-pressure(b,1-b.turn,them,us)+22;
+}
+}
+int weight(int feature){return weights[feature];}
+Sample features(const Board& b){
+    int c=b.turn;
+    auto us=examine(b,c),them=examine(b,1-c);
+    Sample out{base(b,us,them),{}};
+    out.terms.reserve(256);
+    adjustment<true>(b,c,us,them,&out);
+    adjustment<true>(b,1-c,them,us,&out);
+    return out;
 }
 int evaluate(const Board& b){
     int c=b.turn;
     auto us=examine(b,c),them=examine(b,1-c);
-    return std::clamp(pressure(b,c,us,them)-pressure(b,1-c,them,us)+22,-24000,24000);
+    int score=base(b,us,them)+adjustment<false>(b,c,us,them,nullptr)-adjustment<false>(b,1-c,them,us,nullptr);
+    return std::clamp(score,-24000,24000);
 }
 }
