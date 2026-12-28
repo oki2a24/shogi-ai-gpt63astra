@@ -34,3 +34,5 @@ build/mate-test: tests/mate.cpp build/mate.o build/board.o
 build/usi.o: src/lines.inc
 Nagi: build/usi.o build/mate.o $(CORE)
 	$(CXX) $(CXXFLAGS) $^ -o $@
+build/bench: tests/bench.cpp $(CORE)
+	$(CXX) $(CXXFLAGS) $^ -o $@

@@ -14,3 +14,12 @@ build/self0 0 16000 2450 9 >build/one
 head -6000 build/one | build/fit 11 0.60 >build/a.inc
 python3 tests/records.py replay <build/one
 ```
+
+## 初期生成器16,000局
+
+[全棋譜の合法性](../results/check-one.txt)を独立に確認。全16,000局で13周回した[学習記録](../results/learn-b.txt)と[同一検証集合の比較](../results/valid-b.txt)を保存した。局数と周回数を両方変えたため、予測の改善が片方だけによるとは言えない。build/one のSHA-256は `efb1ddf431b0c6d1eb5790675f86617315f09b3d0019fbc325b18c0e4c55e9eb`。
+
+```sh
+build/fit 13 0.60 <build/one >build/b.inc
+build/fit 0 0.60 build/a.inc build/b.inc <build/one
+```
