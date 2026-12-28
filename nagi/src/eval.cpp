@@ -56,6 +56,15 @@ int assess(const Board& b,Features* f){
         int own=s?80-b.king[s]:b.king[s],enemy=s?80-b.king[s^1]:b.king[s^1];
         auto& a=c[s];
         Mask men=b.side[s];
+        if constexpr(!learn){
+            Mask walkers=men&b.type[P];
+            men^=walkers;
+            a.pawn=a.once=a.cheap=(s?walkers<<9:walkers>>9)&all;
+            while(walkers){
+                int x=pull(walkers),y=s?80-x:x;
+                sum+=tables.me[own][P][y]+tables.you[enemy][P][y];
+            }
+        }
         while(men){
             int x=pull(men),p=kind(b.sq[x]),y=s?80-x:x;
             if constexpr(learn){
@@ -117,8 +126,9 @@ int assess(const Board& b,Features* f){
         while(men){
             int x=pull(men),p=kind(b.sq[x]);
             Mask t=bit(x);
-            int atk=e.pawn&t?4:e.cheap&t?3:e.twice&t?2:e.once&t?1:0;
-            int def=a.twice&t?2:cover&t?1:0;
+            int atk=bool(e.once&t)+bool(e.twice&t);
+            if(e.cheap&t) atk=3+bool(e.pawn&t);
+            int def=bool(cover&t)+bool(a.twice&t);
             add(target+group(p)*40+20*(sign>0)+atk*3+def);
             if(!def) sum-=8+std::min(value[p]/9,93)*(sign>0?1:2);
             else if(atk==4&&p!=P) sum-=sign>0?18:51;
@@ -138,7 +148,7 @@ int assess(const Board& b,Features* f){
             Mask v=bit(x);
             int us=bool(v&a.once)+bool(v&a.twice);
             int them=bool(v&e.once)+bool(v&e.twice);
-            int what=!(o&v)?0:b.side[s^1]&v?1:kind(b.sq[x])==P?2:3;
+            int what=bool(o&v)+2*bool(b.side[s]&v)-bool(b.side[s]&b.type[P]&v);
             int dir=(front-rank(s,x)+1)*2+(x%9!=k%9);
             add(defense+(((phase*6+dir)*4+what)*3+us)*3+them);
             if(what==1) sum-=34;

@@ -190,6 +190,13 @@ int Search::visit(const Board& b,Mask checks,int d,int lo,int hi,int ply,int sta
     int searched=0,quiets=0;
     int quietLimit=3+(d*d* (improves?3:2))/2;
     bool mayPrune=!root&&!inCheck&&!danger&&!pv;
+    Mask checksFrom[16],discover=0;
+    bool fast=a.list.n>22&&!q;
+    if(fast){
+        int enemy=b.king[s^1];
+        discover=blockers(b,s^1)&b.side[s];
+        for(int k=1;k<=15;k++) checksFrom[k]=attacks(s^1,k,enemy,occ(b));
+    }
     for(int i=0;i<a.list.n;i++){
         int top=i;
         for(int j=i+1;j<a.list.n;j++) if(a.order[j]>a.order[top]) top=j;
@@ -200,9 +207,18 @@ int Search::visit(const Board& b,Mask checks,int d,int lo,int hi,int ply,int sta
         int x=to(m),id=indexOf(b,m),victim=kind(b.sq[x]);
         bool quiet=!victim&&!(m&Plus);
         int hist=quiet?int(h[m])+c1[id]+c2[id]/2:captures[id*16+victim];
+        Mask gives=0;
+        bool need=!fast||bool(discover&bit(from(m)));
+        if(!need) gives=checksFrom[after(b,m)]&bit(x);
+        if(!need&&!gives&&quiet&&searched&&best>-Win&&mayPrune){
+            if(d<=7&&quiets>=quietLimit&&hist<3800) continue;
+            if(d<=3&&stat+110+145*d<lo&&hist<2500) continue;
+            if(d<=5&&hist< -1300*d) continue;
+        }
         Board child=b;
         play(child,m);
-        Mask gives=checkers(child);
+        if(need) gives=checkers(child);
+        __builtin_prefetch(&table[(child.hash>>1)&(table.size()-1)],0,1);
         if(q&&!inCheck&&!gives){
             if(stat+profit(b,m)+125<lo){best=std::max(best,stat+profit(b,m));continue;}
             if(a.order[i]<0||(d< -5&&x!=to(a.last)&&victim!=R&&victim!=B)) continue;
