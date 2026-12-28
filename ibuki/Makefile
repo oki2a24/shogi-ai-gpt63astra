@@ -1,34 +1,34 @@
 CXXFLAGS ?= -std=c++20 -Wall -Wextra -O3 -pthread
 CPPFLAGS += -Isrc
-CORE = src/board.cpp
-HEADERS = $(wildcard src/*.hpp src/*.inc)
-.PHONY: test
-test: build/learn build/fit build/mate build/generate build/search build/eval build/rules build/enumerate-test
-	./build/rules
-	./build/eval
-	./build/search
-	./build/mate
-	python3 tests/arena.py verify
-	python3 tests/generate.py
-	./build/learn
-	python3 tests/fit.py
+CORE = build/board.o
+VALUE = $(CORE) build/eval.o
+ENGINE = $(VALUE) build/search.o
+CHECKS = build/rules build/eval build/search build/mate build/learn
+.PHONY: all test
+all: Ibuki
+Ibuki: $(ENGINE) build/mate.o build/usi.o
+	$(CXX) $(CXXFLAGS) $^ -o $@
 build:
 	mkdir -p build
-build/rules: tests/rules.cpp $(CORE) $(HEADERS) | build
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(CORE) -o $@
-build/enumerate-test: tests/enumerate.cpp $(CORE) $(HEADERS) | build
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(CORE) -o $@
-VALUE = $(CORE) src/eval.cpp
-build/eval: tests/eval.cpp $(VALUE) $(HEADERS) | build
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(VALUE) -o $@
-ENGINE = $(VALUE) src/search.cpp
-build/search: tests/search.cpp $(ENGINE) $(HEADERS) | build
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(ENGINE) -o $@
-build/generate: tools/generate.cpp $(ENGINE) $(HEADERS) | build
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(ENGINE) -o $@
-build/mate: tests/mate.cpp src/mate.cpp $(CORE) $(HEADERS) | build
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< src/mate.cpp $(CORE) -o $@
-build/learn: tests/learn.cpp $(VALUE) $(HEADERS) | build
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(VALUE) -o $@
-build/fit: tools/fit.cpp $(VALUE) $(HEADERS) | build
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(VALUE) -o $@
+build/%.o: src/%.cpp | build
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c $< -o $@
+-include $(wildcard build/*.d)
+
+build/rules: tests/rules.cpp $(CORE)
+build/eval: tests/eval.cpp $(VALUE)
+build/search: tests/search.cpp $(ENGINE)
+build/mate: tests/mate.cpp build/mate.o $(CORE)
+build/learn: tests/learn.cpp $(VALUE)
+build/enumerate-test: tests/enumerate.cpp $(CORE)
+build/fit: tools/fit.cpp $(VALUE)
+build/generate: tools/generate.cpp $(ENGINE)
+$(CHECKS) build/enumerate-test build/generate build/fit:
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $^ -o $@
+
+test: Ibuki $(CHECKS) build/generate build/fit build/enumerate-test
+	@set -e; for t in $(CHECKS); do ./$$t; done
+	python3 tests/arena.py verify
+	python3 tests/generate.py
+	python3 tests/fit.py
+	python3 tests/usi_ibuki.py
+	ENGINE=./Ibuki python3 ../hayate/tests/proofs.py
