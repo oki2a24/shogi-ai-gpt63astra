@@ -41,3 +41,11 @@ build/net: tests/net.cpp $(CORE)
 	$(CXX) $(CXXFLAGS) $^ -o $@
 build/check-net: tests/check-net.cpp build/eval.o build/board.o
 	$(CXX) $(CXXFLAGS) $^ -o $@
+
+.PHONY: dist
+dist: Nagi | build
+	test "$$(uname -s)-$$(uname -m)" = Darwin-arm64
+	codesign --verify ./Nagi
+	zip -Xj build/Nagi-1.0-macOS-arm64.zip Nagi
+	unzip -t build/Nagi-1.0-macOS-arm64.zip
+	unzip -p build/Nagi-1.0-macOS-arm64.zip Nagi | cmp - Nagi

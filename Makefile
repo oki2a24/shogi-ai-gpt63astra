@@ -5,6 +5,7 @@ all:
 	$(MAKE) -C hayate
 	$(MAKE) -C akatsuki
 	$(MAKE) -C ibuki
+	$(MAKE) -C nagi
 
 test:
 	$(MAKE) -C kohaku test
@@ -12,3 +13,4 @@ test:
 	$(MAKE) -C hayate test
 	$(MAKE) -C akatsuki test
 	$(MAKE) -C ibuki test
+	$(MAKE) -C nagi test
