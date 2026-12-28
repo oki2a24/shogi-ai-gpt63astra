@@ -30,6 +30,7 @@ struct Entry {
     int16_t score,eval;
     uint8_t depth,tag;
 };
+/// 同じ索引に対応する置換表4件を1組にする。
 struct alignas(64) Bucket {Entry slot[4];};
 static_assert(sizeof(Bucket)==64);
 
@@ -109,6 +110,7 @@ struct Memory {
 constexpr int indexOf(Key key) {return (key>>42)&0x3fff;}
 }
 
+/// 探索スレッドだけが更新できる局面履歴と探索表の所有者。
 struct Search::State {
     /// 置換表に残らなかった静的評価を保存する。
     struct Static {Key key=0; int score=0; bool valid=false;};
@@ -131,20 +133,24 @@ struct Search::State {
     bool stopped=false;
     Move rootBest=0;
 
+    /// 置換表と深さ・着手順位別の短縮量を準備する。
     explicit State(int mb):tt(std::bit_floor(size_t(std::clamp(mb,1,1024))*16384)) {
         for (int d=1;d<MaxPly;d++) for (int n=1;n<256;n++)
             reduction[d][n]=int(0.65+std::log(d)*std::log(n)/2.05);
     }
 
+    /// 着手後の位置と王手状態を探索経路へ加える。
     void push(const Board &b) {
         ++visits[indexOf(b.key)];
         path.push_back({b.key,bool(b.check)});
     }
+    /// 最後の着手を履歴索引と経路の両方から外す。
     void back() {
         --visits[indexOf(path.back().key)];
         path.pop_back();
     }
 
+    /// 該当項目がなければ未使用か、古く浅い項目を返す。
     Entry &lookup(Key key) {
         auto &set=tt[(key>>1)&(tt.size()-1)];
         Entry *victim=set.slot;
@@ -158,6 +164,7 @@ struct Search::State {
         return *victim;
     }
 
+    /// 着手自体の履歴と直前2手に対する応手の成績を合成する。
     int history(const Board &b,Move m,int ply) const {
         int idx=context(b,m),score=stats->history[b.turn][from(m)][to(m)];
         if (ply>=1 && stack[ply-1].context>=0) score+=stats->reply[stack[ply-1].context][idx];
@@ -165,6 +172,7 @@ struct Search::State {
         return score;
     }
 
+    /// 打ち切りを起こした手と、それまでの候補の成績を飽和付きで調整する。
     void reward(const Board &b,Move m,int ply,int amount) {
         int idx=context(b,m),v=kind(b.sq[to(m)]);
         if (v||promote(m)) {adjust(stats->captures[idx][v],amount); return;}
@@ -173,6 +181,7 @@ struct Search::State {
             adjust(stats->reply[stack[ply-i].context][idx],amount/i);
     }
 
+    /// 根の制限を反映した合法手に優先度を付ける。静止探索の王手中も全回避を残す。
     void order(const Board &b,int ply,Move hint,bool quiet) {
         Frame &f=stack[ply];
         generate(b,f.list,quiet);
@@ -197,6 +206,7 @@ struct Search::State {
         }
     }
 
+    /// 手番視点で探索し、深さを使い切ったら静止探索に移る。中断時の値は呼び出し側で破棄する。
     int visit(const Board &b,int ply,int depth,int alpha,int beta,int since,int extended) {
         Frame &f=stack[ply];
         f.length=0;

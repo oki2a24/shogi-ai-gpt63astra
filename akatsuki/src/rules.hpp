@@ -23,10 +23,13 @@ constexpr int promote(Move m) {return (m>>11)&8;}
 constexpr int drop(Move m) {return from(m)>=81?from(m)-80:0;}
 constexpr Move pack(int f,int t) {return (f<<7)|t;}
 constexpr Move Plus=1<<14;
+/// 空でない集合から最下位のマス番号を得る。
 inline int low(Mask b) {
     return uint64_t(b)?std::countr_zero(uint64_t(b)):64+std::countr_zero(uint64_t(b>>64));
 }
+/// 空でない集合の最下位のマスを取り除いて返す。
 inline int pop(Mask &b) {int i=low(b); b&=b-1; return i;}
+/// 盤上の該当マスを数える。
 inline int amount(Mask b) {return std::popcount(uint64_t(b))+std::popcount(uint64_t(b>>64));}
 
 /// 1筋から順に各筋を9ビットで表す。81は省略された玉。
@@ -78,12 +81,15 @@ template<int D> inline Mask line(int s, Mask occ) {
     else q=uint64_t(b>>64)?127-std::countl_zero(uint64_t(b>>64)):63-std::countl_zero(uint64_t(b));
     return r^geo.ray[D][q];
 }
+/// 縦横4方向の最初の遮蔽物までを返す。
 inline Mask cross(int s,Mask occ) {
     return line<0>(s,occ)|line<1>(s,occ)|line<2>(s,occ)|line<3>(s,occ);
 }
+/// 斜め4方向の最初の遮蔽物までを返す。
 inline Mask diagonal(int s,Mask occ) {
     return line<4>(s,occ)|line<5>(s,occ)|line<6>(s,occ)|line<7>(s,occ);
 }
+/// 駒の利きを自駒の占めるマスも含めて求める。
 inline Mask reach(int code,int s,Mask occ) {
     Mask a=geo.step[code][s];
     switch(kind(code)) {
@@ -107,6 +113,7 @@ inline Mask attackers(const Board &b,int s,int c,Mask occ) {
     threats|=(c?line<0>(s,occ):line<1>(s,occ))&b.pieces[Lance];
     return threats&ours;
 }
+/// SFENの4要素を検査し、形式や枚数が不正なら例外を送出する。
 Board read(std::string sfen);
 /// 移動元を空ける王手と移動先からの王手を安全側に見積もる。
 inline bool mayCheck(const Board &b,Move m) {
@@ -114,10 +121,14 @@ inline bool mayCheck(const Board &b,Move m) {
     if (!drop(m)&&((cross(s,0)|diagonal(s,0))&bit(from(m)))) return true;
     return reach(16*c+b.after(m),s,0)&bit(to(m));
 }
+/// 合法手であることを前提に、元の局面を保って子局面を作る。
 Board play(const Board &before,Move m);
 /// 王手中は常に全回避手、平時は指定により取りと成りだけを生成する。
 void generate(const Board&,List&,bool tactical=false);
+/// 局面の合法手からUSI表記で検索し、該当しなければ0を返す。
 Move findMove(const Board&,const std::string&);
+/// 指し手をUSI表記へ変換する。0は投了とする。
 std::string notation(Move);
+/// 手番側が入玉宣言の条件を満たすか判定する。
 bool declaration(const Board&);
 }
