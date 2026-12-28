@@ -46,3 +46,20 @@ python3 tests/records.py replay <build/second
 
 - build/second SHA-256 `dd050c1e42e2ad72a0f67314f705be1b3f0ad9e8d5bb06ddc7003532f9dbea4b`
 - build/f.inc SHA-256 `2e3a0ae540eb0a423b70506654382d38fce627b24fa58c6e89617dc435e8f724`
+
+## 係数決定後の確認
+
+第2世代の最後の4,000局（30000～33999番）を一度も学習に使わずに残した。対局番号を一意の末尾9に変換して検証専用にし、先頭から全[429,987手を独立審判で再生](../results/check-unseen.txt)した。[322,312局面での検証](../results/holdout.txt)で整数表の勝敗対数損失は、初期6千局0.5658541、1万6千局0.5600222、2世代2万6千局0.5533408、3万局で勝敗60%が0.5520963、勝敗78%が0.5512846となった。局面の生成元は第2世代と同じで、他の相手への棋力の評価は別途必要となる。
+
+```sh
+awk '{$1=$1*10+9;print}' build/unseen | build/fit 0 0.60 build/a.inc build/b.inc build/c.inc build/e.inc build/f.inc
+python3 tests/records.py replay <build/unseen
+```
+
+build/Nagi-1.0-training.zip は one と second、build/Nagi-1.0-holdout.zip は unseen を収録する。生成を省くときは build 下へ展開し、上記の one と second を直接使う。圧縮日時でZIPのハッシュは変わる。今回のSHA-256は以下のとおり。
+
+| ファイル | SHA-256 |
+|---|---|
+| unseen | `5ba97e8563bf55423e3e42e0c19cfb2bcfc141721daf5af1cb1fc5f234c073d0` |
+| Nagi-1.0-training.zip | `3bbb8605013f3798cfc7571fad36fcefd5850ca1a245647b77f8b0b772f0592e` |
+| Nagi-1.0-holdout.zip | `a01eca5e7c087259714e2900170c5c7e50b8308db38f16ca8b977732a4b1522b` |
