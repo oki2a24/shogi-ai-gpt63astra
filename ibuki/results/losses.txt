@@ -1,0 +1,12 @@
+akatsuki 0 最終着手 128 連続王手開始 114 直前 L*5f
+114 手目から 47 手以内 117 応手 S*7h 6g6h 8i6i 6h5g 1g3i N*4h 7h6g+ 5h6g 6i5i 5g4g 5i4h 4g3f 4h4f 3f2e 4f3e 2e1f P*1e 1f2g L*2f 2g1h 2f2h+ 1h1g 1e1f 1g1f P*1e 1f1g 1e1f 1g1f P*1e 1f1g 1e1f 1g1f P*1e 1f1g 1e1f 1g1f P*1e 1f1g 1e1f 1g1f P*1e 1f1g 1e1f 1g1f P*1e 1f1g N*2e
+124 手目から 5 手以内 8 応手 6c6d 6e7d N*8b 7d8c G*9c
+akatsuki 1 最終着手 93 連続王手開始 81 直前 P*9b
+81 手目から 13 手以内 63 応手 8c9b 9a9b 7d8c 9b9a 8c9b 9a9b 6f6e P*7d 6e7d 9b9a P*9b 9a8b 8d8c+
+89 手目から 5 手以内 12 応手 6e7d 9b9a P*9b 9a8b 8d8c+
+hayate 0 最終着手 128 連続王手開始 104 直前 9d9c+
+104 手目 timeout
+124 手目から 3 手以内 1 応手 P*9d 9c9d 9b9d
+hayate 1 最終着手 169 連続王手開始 157 直前 6d5d
+157 手目から 5 手以内 3 応手 R*5f 4d5e S*4e 5d6d N*7f
+165 手目から 3 手以内 2 応手 B*4e 5d6d N*7f
