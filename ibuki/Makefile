@@ -30,6 +30,7 @@ test: Ibuki $(CHECKS) build/generate build/fit build/enumerate-test
 	python3 tests/arena.py verify
 	python3 tests/generate.py
 	python3 tests/fit.py
+	python3 tests/smooth.py
 	python3 tests/usi_ibuki.py
 	ENGINE=./Ibuki python3 ../hayate/tests/proofs.py
 build/bench: tests/bench.cpp $(ENGINE)

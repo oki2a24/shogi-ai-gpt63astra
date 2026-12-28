@@ -35,6 +35,26 @@ void report(int epoch,const Model& coeff){
     }
     std::cerr<<epoch<<" 損失 "<<loss/test.size()<<" 一致率 "<<correct/test.size()<<'\n';
 }
+// 個数が1だけ異なる係数の間で差の一部を移す。区間の外とは混ぜない。
+void smooth(Model& coeff){
+    auto blend=[&](int start,int last){
+        double previous=0;
+        for(int i=start;i<start+last;i++){
+            double next=0.13*(coeff[i+1]-coeff[i]);
+            coeff[i]+=next-previous;
+            previous=next;
+        }
+        coeff[start+last]-=previous;
+    };
+    for(int i=7300;i<=7800;i+=100) blend(i,i==7800?27:81);
+    for(int i=7900;i<=8050;i+=50) blend(i,39);
+    for(int stage=0;stage<4;stage++){
+        int off=5400+240*stage;
+        for(int i=0;i<50;i+=10) blend(off+i,8);
+        for(int i=50;i<=200;i+=30) blend(off+i,24);
+    }
+    for(int i=8100;i<8676;i+=9) blend(i,8);
+}
 void load(double fraction){
     std::string line;
     while(std::getline(std::cin,line)){
@@ -64,6 +84,7 @@ void load(double fraction){
 int main(int argc,char** argv){
     int epochs=argc>=2?std::stoi(argv[1]):12;
     double ratio=argc>=3?std::stod(argv[2]):0.56;
+    bool smoothing=argc>3&&std::stoi(argv[3]);
     if(epochs<1||ratio<0||ratio>1) return 2;
     load(ratio);
     if(train.empty()||test.empty()) return 2;
@@ -94,6 +115,7 @@ int main(int argc,char** argv){
                 sum[i]+=g*g;
                 coeff[i]+=17*g/std::sqrt(64+sum[i]);
             }
+            if(smoothing) smooth(coeff);
         }
         if(epoch>epochs-4)
             for(int i=1;i<Features;i++) avg[i]+=coeff[i]/std::min(epochs,4);
