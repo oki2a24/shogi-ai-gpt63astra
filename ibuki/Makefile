@@ -3,7 +3,7 @@ CPPFLAGS += -Isrc
 CORE = build/board.o
 VALUE = $(CORE) build/eval.o
 ENGINE = $(VALUE) build/search.o
-CHECKS = build/rules build/eval build/search build/mate build/learn
+CHECKS = build/adapt build/rules build/eval build/search build/mate build/learn
 .PHONY: all test
 all: Ibuki
 Ibuki: $(ENGINE) build/mate.o build/usi.o
@@ -15,6 +15,7 @@ build/%.o: src/%.cpp | build
 -include $(wildcard build/*.d)
 
 build/rules: tests/rules.cpp $(CORE)
+build/adapt: tests/adapt.cpp $(CORE) build/search.o build/eval.o
 build/eval: tests/eval.cpp $(VALUE)
 build/search: tests/search.cpp $(ENGINE)
 build/mate: tests/mate.cpp build/mate.o $(CORE)

@@ -1,4 +1,5 @@
 #include "search.hpp"
+#include "adjust.hpp"
 #include <array>
 #include <cmath>
 #include <cstring>
@@ -100,6 +101,7 @@ int exchange(const Board& b,Move m){
 
 /// ヒープ上に探索スタックと履歴表をまとめ、反復間で再利用する。
 struct Search::Data{
+    Feedback feedback;
     std::vector<Bucket> tt;
     struct Cached{U64 key;int score;Move mate;};
     Cached cache[65536]{};
@@ -166,7 +168,7 @@ struct Search::Data{
             int utility=h.kind?h.height-4*uint8_t(age-h.age)+(h.kind==Exact)*2:-2000;
             if(utility<replace){replace=utility;store=&h;}
         }
-        int eval=-Inf,best=-Inf;
+        int raw=0,eval=-Inf,best=-Inf;
         f.staticScore=-Inf;
         bool improving=false,threat=false;
         Move danger=0;
@@ -180,7 +182,8 @@ struct Search::Data{
                 f.length=1;f.pv[0]=old.mate;
                 return Mate-ply-1;
             }
-            eval=f.staticScore=old.score;
+            raw=old.score;
+            eval=f.staticScore=raw+feedback.read(b);
             improving=ply>=2&&eval>stack[ply-2].staticScore;
             if(q){
                 if(eval>=beta) return eval;
@@ -200,8 +203,7 @@ struct Search::Data{
                     if(stopped) return 0;
                     if(val>=beta&&val<30000) return val;
                     threat=val< -29000;
-                    danger=stack[ply+1].previous?stack[ply+1].pv[0]:0;
-                    if(!stack[ply+1].length) danger=0;
+                    danger=stack[ply+1].length?stack[ply+1].pv[0]:0;
                 }
             }
         }
@@ -276,7 +278,7 @@ struct Search::Data{
             else{
                 int r=0;
                 if(d>=3&&searched>=2&&!gives&&!threat&&(!check||quiet)){
-                    r=reduce[std::min(d,79)][searched+1]+!improving-pv-check;
+                    r=reduction(reduce[std::min(d,79)][searched+1],improving,pv,check);
                     if(!quiet) r-=2+(f.see[i]>=0);
                     else r-=std::clamp(past/4400,-2,3)+(hi>=50000);
                     r=std::clamp(r,0,std::max(0,next-1));
@@ -309,6 +311,11 @@ struct Search::Data{
         }
         --seen[slot];trail.pop_back();
         if(stopped) return 0;
+        if(!limited&&!f.sensitive&&!check&&!q&&std::abs(best)<24000&&bestMove&&
+           !b.at(dst(bestMove))&&!plus(bestMove)&&
+           (best>low||best<eval)&&(best<beta||best>eval)){
+            feedback.record(b,best-raw,d);
+        }
         if(!limited&&!f.sensitive&&(store->key!=b.key||store->height<=d+2||best>low)){
             store->key=b.key;store->age=age;store->height=std::max(0,d);
             store->score=storing(best,ply);
