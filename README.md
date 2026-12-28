@@ -48,4 +48,4 @@ ShogiHomeなどのUSIエンジン追加画面で、使いたいエンジンの�
 | Minamo 1.0 | `minamo/Minamo` |
 | Kohaku 1.0 | `kohaku/Kohaku` |
 
-今回の作業環境はApple Silicon搭載Macです。暁の配布用ZIPは `akatsuki/build/Akatsuki-1.0-macOS-arm64.zip`。展開後は実行ファイル1個で動作します。バイナリとZIPはGit管理外です。[暁の起動・再ビルド方法](akatsuki/README.md)、[補正学習の再現](akatsuki/tools/README.md) を参照してください。
+今回の作業環境はApple Silicon搭載Macです。暁の配布用ZIPは `akatsuki/build/Akatsuki-1.0-macOS-arm64.zip`。展開後は実行ファイル1個で動作します。バイナリとZIPはGit管理外です。[暁の起動・再ビルド方法](akatsuki/README.md)、[補正学習の再現](akatsuki/tools/README.md)、[次回への引き継ぎ](akatsuki/HANDOFF.md) を参照してください。
