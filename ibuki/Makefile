@@ -3,10 +3,11 @@ CPPFLAGS += -Isrc
 CORE = src/board.cpp
 HEADERS = $(wildcard src/*.hpp src/*.inc)
 .PHONY: test
-test: build/generate build/search build/eval build/rules build/enumerate-test
+test: build/mate build/generate build/search build/eval build/rules build/enumerate-test
 	./build/rules
 	./build/eval
 	./build/search
+	./build/mate
 	python3 tests/arena.py verify
 	python3 tests/generate.py
 build:
@@ -23,3 +24,5 @@ build/search: tests/search.cpp $(ENGINE) $(HEADERS) | build
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(ENGINE) -o $@
 build/generate: tools/generate.cpp $(ENGINE) $(HEADERS) | build
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(ENGINE) -o $@
+build/mate: tests/mate.cpp src/mate.cpp $(CORE) $(HEADERS) | build
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< src/mate.cpp $(CORE) -o $@
