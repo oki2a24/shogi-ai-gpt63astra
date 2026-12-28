@@ -115,7 +115,13 @@ int Search::visit(const Board& b,Mask checks,int d,int lo,int hi,int ply,int sta
     if(!pv&&hit&&entry->depth>=d&&((bound&Lower&&old>=hi)||(bound&Upper&&old<=lo)))
         return old;
     int initialLo=lo;
-    int raw=inCheck?Missing:hit&&entry->eval!=Missing?entry->eval:evaluate(b);
+    Move finish=0;
+    int raw=inCheck?Missing:hit&&entry->eval!=Missing?entry->eval:evaluate(b,d==0?&finish:nullptr);
+    if(finish){
+        a.len=1;
+        a.pv[0]=finish;
+        return mateValue-ply-1;
+    }
     int stat=a.stat=inCheck?Missing:raw+correction(b,0,0);
     bool improves=ply>1&&!inCheck&&stat>stack[ply-2].stat;
     int best=-Inf;

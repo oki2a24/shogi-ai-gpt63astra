@@ -15,5 +15,5 @@ struct Features {
     int n=0;
 };
 int extract(const Board&,Features&);
-int evaluate(const Board&);
+int evaluate(const Board&,Move* finish=nullptr);
 }

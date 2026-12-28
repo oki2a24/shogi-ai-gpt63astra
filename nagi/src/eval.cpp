@@ -41,8 +41,69 @@ struct Control {
     int phase=0;
 };
 int group(int p){return p>=Tok&&p<=PS?G:p==D?10:p==H?9:p;}
+// 利きで候補を減らしても、詰みの確定には着手後の全応手を使う。
+static Move finishNet(const Board& b,const Control& us,const Control& them){
+    int s=b.turn,e=s^1,k=b.king[e];
+    Mask o=occ(b),close=ring[k],air=close&~(us.once|b.side[e]);
+    if(count(air)>4) return 0;
+    auto wins=[&](Move m){
+        Board next=b;
+        play(next,m);
+        Mask check=checkers(next);
+        if(!check||threats(next,e,next.king[s],occ(next))) return false;
+        Moves replies;
+        generate(next,replies,check);
+        return !replies.n;
+    };
+    Mask safe=close&~(o|them.once)&us.once;
+    if(safe) for(int p:{G,S,R,B,L}) if(b.hand[s][p]){
+        Mask t=safe&attacks(e,p,k,o)&canDrop[s][p];
+        while(t){
+            int x=pull(t);
+            if(air&~attacks(s,p,x,o^bit(k))) continue;
+            if(wins(put(p,x))) return put(p,x);
+        }
+    }
+    if(!air&&b.hand[s][N]){
+        Mask t=step[e][N][k]&~(o|them.once);
+        while(t){
+            int x=pull(t);
+            if(wins(put(N,x))) return put(N,x);
+        }
+    }
+    // 玉から離れた飛角も、間に打てる持駒がないときは候補になる。
+    if(!(b.hand[e][P]|b.hand[e][L]|b.hand[e][S]|b.hand[e][G]|b.hand[e][R]|b.hand[e][B])){
+        for(int p:{R,B}) if(b.hand[s][p]){
+            Mask t=attacks(e,p,k,o)&~(o|close|them.once);
+            while(t){
+                int x=pull(t);
+                if(air&~attacks(s,p,x,o^bit(k))) continue;
+                if(wins(put(p,x))) return put(p,x);
+            }
+        }
+    }
+    // 王手駒自身が移動しても別の駒の利きが残る場所を調べる。
+    Mask t=close&us.twice&~(them.once|b.side[s]);
+    while(t){
+        int x=pull(t);
+        Mask src=threats(b,s,x,o)&~b.type[K];
+        while(src){
+            int y=pull(src),p=kind(b.sq[y]);
+            Mask rest=o&~bit(y)&~bit(k);
+            auto possible=[&](int h){
+                Mask reach=attacks(s,h,x,rest);
+                return (reach&bit(k))&&!(air&~reach);
+            };
+            Move m=move(y,x);
+            if(p<K&&p!=G&&((bit(x)|bit(y))&zone[s])&&possible(p+8)&&wins(m|Plus))
+                return m|Plus;
+            if((p>K||(canDrop[s][p]&bit(x)))&&possible(p)&&wins(m)) return m;
+        }
+    }
+    return 0;
+}
 template<bool learn>
-int assess(const Board& b,Features* f){
+int assess(const Board& b,Features* f,Move* finish=nullptr){
     Control c[2];
     int score=0;
     Mask o=occ(b);
@@ -165,9 +226,10 @@ int assess(const Board& b,Features* f){
         add(scatter+phase*40+clip(exposed,39));
         score+=sign*sum;
     }
+    if(finish) *finish=finishNet(b,c[b.turn],c[b.turn^1]);
     return score;
 }
 }
 int extract(const Board& b,Features& f){f.n=0;return assess<true>(b,&f);}
-int evaluate(const Board& b){return std::clamp(assess<false>(b,nullptr),-25000,25000);}
+int evaluate(const Board& b,Move* finish){return std::clamp(assess<false>(b,nullptr,finish),-25000,25000);}
 }

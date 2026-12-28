@@ -1,11 +1,12 @@
 CXXFLAGS := -O3 -std=c++20 -Wall -Wextra -Isrc -pthread
 .PHONY: all test
 all: Nagi
-test: all build/rules build/value build/search-test build/self build/fit build/mate-test
+test: all build/net build/rules build/value build/search-test build/self build/fit build/mate-test
 	build/rules
 	build/value
 	build/search-test
 	build/mate-test
+	build/net
 	python3 tests/league.py verify
 	python3 tests/records.py
 	python3 tests/fit.py
@@ -35,4 +36,8 @@ build/usi.o: src/lines.inc
 Nagi: build/usi.o build/mate.o $(CORE)
 	$(CXX) $(CXXFLAGS) $^ -o $@
 build/bench: tests/bench.cpp $(CORE)
+	$(CXX) $(CXXFLAGS) $^ -o $@
+build/net: tests/net.cpp $(CORE)
+	$(CXX) $(CXXFLAGS) $^ -o $@
+build/check-net: tests/check-net.cpp build/eval.o build/board.o
 	$(CXX) $(CXXFLAGS) $^ -o $@
