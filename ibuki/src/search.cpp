@@ -40,7 +40,8 @@ struct Frame{
 struct Checks{
     Bits dest[15],discover=0;
     /// 相手玉から逆に各駒の移動方向をたどる。
-    Checks(const Board& b){
+    Checks(const Board& b,bool needed){
+        if(!needed) return;
         int k=b.king[1-b.turn],e=16*(1-b.turn);
         for(int t:{P,N,S,G,K}) dest[t]=step[e+t][k];
         dest[Tokin]=dest[PL]=dest[PN]=dest[PS]=dest[G];
@@ -202,7 +203,7 @@ struct Search::Data{
         if(limited) for(auto m:*restrict) list.push(m);
         else legal(b,list,check,q);
         if(!list.n) return q&&!check?best:ply-Mate;
-        Checks hints(b);
+        Checks hints(b,!q||check);
         int used=0;
         for(int i=0;i<list.n;i++){
             Move m=list.v[i];

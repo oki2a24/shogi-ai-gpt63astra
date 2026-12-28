@@ -28,11 +28,16 @@ int relation(int s,int t,int k,bool enemy){
     int dy=std::clamp(rank(s)-rank(k),-6,6)+6;
     return 700+int(enemy)*1500+t*91+dx*13+dy;
 }
-int learnedHome[82][82][15],learnedAttack[82][82][15];
+int16_t learnedHome[82][82][15],learnedAttack[82][82][15];
+uint8_t ringGroup[2][82][81];
 int position[82][82][15],advance[82][82][15];
 const bool init=[]{
     for(int a=0;a<=81;a++) for(int s=0;s<81;s++){
         int d=a==81?8:distance(s,a),x=std::abs(file(s)-4),r=rank(s);
+        for(int c:{0,1}) if(d==1){
+            int y=(rank(s)-rank(a))*(c?-1:1)+1;
+            ringGroup[c][a][s]=2*y+(file(s)!=file(a));
+        }
         for(int t=P;t<=Dragon;t++){
             int home=value[t],attack=0;
             if(t==K) home=7*x-15*std::abs(r-7);
@@ -46,14 +51,15 @@ const bool init=[]{
                 if(t>=Tokin) attack+=std::max(0,5-r)*5;
             }
             position[a][s][t]=home;
-            learnedHome[a][s][t]=weights[absolute(s,t)]+(a==None?0:weights[relation(s,t,a,false)]);
-            learnedAttack[a][s][t]=a==None?0:weights[relation(s,t,a,true)];
+            learnedHome[a][s][t]=home+weights[absolute(s,t)]+(a==None?0:weights[relation(s,t,a,false)]);
+            learnedAttack[a][s][t]=attack+(a==None?0:weights[relation(s,t,a,true)]);
             advance[a][s][t]=attack;
         }
     }
     return true;
 }();
 
+template<bool Learned=false>
 Cover examine(const Board& b,int c){
     Cover u;
     Bits own=b.side[c],occ=b.occ();
@@ -63,7 +69,8 @@ Cover examine(const Board& b,int c){
     Bits pieces=own;
     while(pieces){
         int s=pop(pieces),t=b.at(s),z=orient(c,s);
-        u.score+=position[home][z][t]+advance[opp][z][t];
+        if constexpr(Learned) u.score+=learnedHome[home][z][t]+learnedAttack[opp][z][t];
+        else u.score+=position[home][z][t]+advance[opp][z][t];
         if(t==P||t==K) continue;
         Bits reachSet=reach(b.sq[s],s,occ);
         u.add(reachSet);
@@ -124,8 +131,7 @@ int adjustment(const Board& b,int c,const Cover& us,const Cover& them,Sample* sa
             use(absolute(z,t));
             if(home!=None) use(relation(z,t,home,false));
             if(opp!=None) use(relation(z,t,opp,true));
-        }else{
-            correction+=learnedHome[home][z][t]+learnedAttack[opp][z][t];
+
         }
         if(t!=K) use(status(us,them,bit(s),t,c==b.turn));
     }
@@ -140,8 +146,7 @@ int adjustment(const Board& b,int c,const Cover& us,const Cover& them,Sample* sa
     while(r){
         int s=pop(r);
         Bits x=bit(s);
-        int y=rank(orient(c,s))-rank(opp)+1;
-        int direction=2*y+(file(s)!=file(k));
+        int direction=ringGroup[c][k][s];
         int occupied=bool(x&own)+2*bool(x&enemy);
         int our=bool(x&us.all)+bool(x&us.twice);
         int their=bool(x&them.all)+bool(x&them.twice);
@@ -196,7 +201,7 @@ Sample features(const Board& b){
 }
 int evaluate(const Board& b){
     int c=b.turn;
-    auto us=examine(b,c),them=examine(b,1-c);
+    auto us=examine<true>(b,c),them=examine<true>(b,1-c);
     int score=base(b,us,them)+adjustment<false>(b,c,us,them,nullptr)-adjustment<false>(b,1-c,them,us,nullptr);
     return std::clamp(score,-24000,24000);
 }

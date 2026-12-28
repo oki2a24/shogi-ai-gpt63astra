@@ -141,8 +141,24 @@ void legal(const Board& b,Moves& out,Bits check,bool tactical){
         }
     }
     Bits pieces=own&~b.type[K],zone=camp(c);
+    // 歩は前進先の占有と成れる段を一度に判定する。ピンの歩だけ通常経路に残す。
+    Bits ordinary=pieces&b.type[P]&~pinned;
+    pieces^=ordinary;
+    Bits push=pawns(c,ordinary)&target;
+    Bits upgrade=push&zone;
+    int back=c?-9:9;
+    // 通常の歩も移動元順に合流させて、同点時の候補順を維持する。
+    Bits include=c?(push>>9):(push<<9);
+    if(tactical) include&=c?((enemy|zone)>>9):((enemy|zone)<<9);
+    pieces|=include;
     while(pieces){
         int a=pop(pieces),t=b.at(a);
+        if(t==P&&!(pinned&bit(a))){
+            int z=a-back;
+            if(upgrade&bit(z)) out.push(make(a,z,true));
+            if((!tactical||(enemy&bit(z)))&&rank(z)!=(c?8:0)) out.push(make(a,z));
+            continue;
+        }
         Bits dest=reach(b.sq[a],a,occ)&target;
         if(pinned&bit(a)) dest&=limits[a];
         if(t<=R){
