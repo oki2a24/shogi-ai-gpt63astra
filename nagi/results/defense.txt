@@ -1,0 +1,91 @@
+開始61 対疾風 伊吹後手 142 手目 実戦 G*7g
+指定 全候補 深さ 11 完了節点 205609 cp -2973 G*7g 6g7g 7f7g+ 8h7g G*7i 7h7i N*8g 7i7h 3h4h B*7c 6d5d P*5e 4d5e S*4e 4h4e 6e5c+ 5d5c 5g4e 5c4d
+指定 G*7g 深さ 12 完了節点 294020 cp -4236 G*7g 8h7g 7f7g+ 6g7g S*6g 7h6g 2d5g+ 6g5g 3h4h 5g4h R*2h 4h5g 6d5d G*4f
+相手の詰み探索 nomate
+指定 2d4f 深さ 5 完了節点 10115 mate -10 2d4f B*7e 6d5e S*5f 5e5d 6e5c+ 4d5c 5f4e 5d5e 6g5f
+相手の詰み確認 9 手以内 8 応手 B*7e 6d5e S*5f 5e5d 6e5c+ 4d5c 5f4e 5d5e 6g5f
+指定 4d5e 深さ 2 完了節点 230 mate -4 4d5e B*7c 6d5d S*4e
+相手の詰み確認 3 手以内 1 応手 B*7c 6d5d S*4e
+指定 6d5e 深さ 9 完了節点 208666 mate -12 6d5e B*7c 6c6d S*5f 5e5d 6e5c+ 4d5c 5f4e 5d6c 7d6b+ 5c6b 7c6b+
+相手の詰み確認 7 手以内 14 応手 S*5f 5e6d 4h4d 5c5d 4d5d 6d5d S*5e
+開始61 対疾風 伊吹後手 146 手目 実戦 S*8i
+指定 全候補 深さ 9 完了節点 74495 cp -2937 S*8i 7h8i N*9g 8i7h 3h4h B*7c 6d5d P*5e 4d5e S*4e 4h4e 6e5c+ 5d4d 5c4c 4d4c 5g4e
+指定 S*8i 深さ 9 完了節点 42703 cp -3610 S*8i 7h6g 2d5g+ 6g5g 3h4h 5g4h R*2h G*3h N*5f 4h3i 2h2a+
+相手の詰み探索 nomate
+指定 2d4f 深さ 6 完了節点 28881 mate -8 2d4f B*7c 6d5d 6e5c+ 5d5c 7c6b+ 5c5d G*6e
+相手の詰み確認 7 手以内 5 応手 B*7c 6d5d 6e5c+ 5d5c 7c6b+ 5c6d G*6e
+指定 4d5e 深さ 2 完了節点 246 mate -4 4d5e S*7c 6d5d G*4e
+相手の詰み確認 3 手以内 1 応手 G*7e 6d5d S*4e
+指定 6d5e 深さ 5 完了節点 18015 mate -10 6d5e P*5f 5e5f 7g6g 5f5e G*5f 5e6d 4h4d 4c4d S*5e
+相手の詰み確認 5 手以内 6 応手 G*4e 4d4e 4h4e 5e6d S*5e
+開始61 対疾風 伊吹後手 150 手目 実戦 3h2i
+指定 全候補 深さ 9 完了節点 162830 cp -6064 3h3i G*4i 3i4i 4h4i 6d5d N*4f 5d5e R*2e G*4e 2e2d 4e4f
+指定 3h2i 深さ 9 完了節点 296097 cp -9482 3h2i 8i7h 2i7i 7h7i P*7h 7i7h 6d5e B*3g 2d4f 3g4f 5e5f 4f9a+
+相手の詰み探索 nomate
+指定 3h3i 深さ 11 完了節点 208490 cp -9465 3h3i G*4i 3i4i 4h4i G*7i 8i7i P*7h 7i7h 6d5e B*2h 2d4f 2h4f 5e5d 4f9a+
+相手の詰み探索 nomate
+指定 2d4f 深さ 6 完了節点 50645 mate -8 2d4f B*7c 6d5d 6e5c+ 5d5c S*6b 5c5b G*4b
+相手の詰み確認 7 手以内 5 応手 B*7c 6d5d 6e5c+ 5d5c 7c6b+ 5c6d G*6e
+指定 4d5e 深さ 2 完了節点 284 mate -4 4d5e S*7c 6d5d S*4e
+相手の詰み確認 3 手以内 1 応手 G*7e 6d5d S*4e
+指定 6d5e 深さ 4 完了節点 5649 mate -6 6d5e N*6g 5e6d 4h4d 4c4d G*5e
+相手の詰み確認 5 手以内 6 応手 G*4e 4d4e 4h4e 5e6d S*5e
+開始61 対疾風 伊吹後手 152 手目 実戦 2i7i
+指定 全候補 深さ 7 完了節点 264657 cp -9471 2i7i 7h7i P*7h 7i7h 6d5e B*3g 2d4f 3g4f 5e5f 4f9a+
+指定 2i7i 深さ 8 完了節点 43963 mate -10 2i7i 7h7i P*7h 7i7h P*7c 6e7c+ 6d5e G*6e 5e5f 7g6g
+相手の詰み探索 nomate
+指定 2d4f 深さ 6 完了節点 48058 mate -8 2d4f B*7c 6d5d 6e5c+ 5d5c 7c6b+ 5c5d G*6e
+相手の詰み確認 7 手以内 5 応手 B*7c 6d5d 6e5c+ 5d5c 7c6b+ 5c6d G*6e
+指定 4d5e 深さ 2 完了節点 283 mate -4 4d5e S*7c 6d5d S*4e
+相手の詰み確認 3 手以内 1 応手 G*7e 6d5d S*4e
+指定 6d5e 深さ 5 完了節点 11382 mate -8 6d5e B*3g 2d4f 3g4f 5e5d S*4e 4d4e S*5e
+相手の詰み確認 5 手以内 6 応手 G*4e 4d4e 4h4e 5e6d S*5e
+開始61 対疾風 伊吹後手 154 手目 実戦 P*7h
+指定 全候補 深さ 6 完了節点 36845 mate -8 P*7h 7i7h 6d5d R*5f 4d5e S*4e 5d6d B*7c
+指定 P*7h 深さ 4 完了節点 12393 mate -10 P*7h 7i7h 6d5e N*6g 5e6d B*7c 6d5d S*4e 4d4e 7c5e+
+相手の詰み探索 nomate
+指定 2d4f 深さ 2 完了節点 1439 mate -14 2d4f B*7c 6d5d R*5f 4f5e 4h4d 4c4d 5f5e 5d4c 5e5c+ 4c3b 3a2b+ 3b4a 7c5a+
+相手の詰み確認 5 手以内 3 応手 B*7c 6d5d R*5f 4d5e G*4e
+指定 4d5e 深さ 2 完了節点 340 mate -4 4d5e S*7c 6d5d S*4e
+相手の詰み確認 3 手以内 1 応手 G*7e 6d5d S*4e
+指定 6d5e 深さ 4 完了節点 9334 mate -6 6d5e N*6g 5e6d 4h4d 4c4d G*5e
+相手の詰み確認 5 手以内 6 応手 G*4e 4d4e 4h4e 5e6d S*5e
+開始61 対疾風 伊吹後手 156 手目 実戦 6d5d
+指定 全候補 深さ 4 完了節点 19018 mate -6 2d4f B*7c 6d5d R*5f 4d5e S*4e
+指定 6d5d 深さ 3 完了節点 2176 mate -6 6d5d R*5f 4d5e S*4e 5d6d S*7c
+相手の詰み確認 5 手以内 4 応手 R*5f 5d6d G*5d 5c5d S*7c
+指定 2d4f 深さ 2 完了節点 1864 mate -14 2d4f B*7c 6d5d R*5f 4f5e 4h4d 4c4d 5f5e 5d4c 5e5c+ 4c3b 3a2b+ 3b4a 7c5a+
+相手の詰み確認 5 手以内 3 応手 B*8b 6d5d R*5f 4d5e G*4e
+指定 4d5e 深さ 2 完了節点 339 mate -4 4d5e S*7c 6d5d S*4e
+相手の詰み確認 3 手以内 1 応手 G*7e 6d5d S*4e
+指定 6d5e 深さ 4 完了節点 7763 mate -6 6d5e N*6g 5e5d B*4e 4d4e G*5e
+相手の詰み確認 5 手以内 6 応手 G*4e 4d4e 4h4e 5e6d S*5e
+156手目の全候補を検査
+156手目 9a9b 相手の詰み確認 5 手以内 2 応手 B*7c 6d5d G*5e 4d5e S*4e
+156手目 9a9c 相手の詰み確認 5 手以内 2 応手 B*7c 6d5d G*5e 4d5e S*4e
+156手目 8c8d 相手の詰み確認 5 手以内 2 応手 B*7c 6d5d G*5e 4d5e S*4e
+156手目 3d3e 相手の詰み確認 3 手以内 1 応手 B*7c 6d5d N*4f
+156手目 9d9e 相手の詰み確認 5 手以内 2 応手 B*7c 6d5d G*5e 4d5e S*4e
+156手目 1d1e 相手の詰み確認 5 手以内 2 応手 B*7c 6d5d G*5e 4d5e S*4e
+156手目 4d3c 相手の詰み確認 3 手以内 1 応手 B*7c 6d5d G*5e
+156手目 4d3e 相手の詰み確認 3 手以内 1 応手 B*7c 6d5d G*5e
+156手目 4d4e 相手の詰み確認 3 手以内 1 応手 B*7c 6d5d G*5e
+156手目 4d5e 相手の詰み確認 3 手以内 1 応手 G*7e 6d5d S*4e
+156手目 5c5d 相手の詰み確認 1 手以内 0 応手 B*7c
+156手目 2d1e 相手の詰み確認 3 手以内 1 応手 B*7c 6d5d N*4f
+156手目 2d3c 相手の詰み確認 3 手以内 1 応手 B*7c 6d5d N*4f
+156手目 2d3e 相手の詰み確認 5 手以内 2 応手 B*7c 6d5d G*5e 4d5e S*4e
+156手目 2d4b 相手の詰み確認 3 手以内 1 応手 B*7c 6d5d N*4f
+156手目 2d4f 相手の詰み確認 5 手以内 3 応手 B*8b 6d5d R*5f 4d5e G*4e
+156手目 2d5a 相手の詰み確認 5 手以内 4 応手 B*2h 6d5d G*4e 4d4e S*5e
+156手目 2d5g 相手の詰み確認 5 手以内 2 応手 B*7c 6d5d G*5e 4d5e S*4e
+156手目 2d5g+ 相手の詰み確認 5 手以内 2 応手 B*7c 6d5d G*5e 4d5e S*4e
+156手目 6d5d 相手の詰み確認 5 手以内 4 応手 R*5f 5d6d G*5d 5c5d S*7c
+156手目 6d5e 相手の詰み確認 5 手以内 6 応手 G*4e 4d4e 4h4e 5e6d S*5e
+156手目 7h7i+ 相手の詰み確認 5 手以内 2 応手 B*7c 6d5d G*5e 4d5e S*4e
+156手目 P*2b 相手の詰み確認 5 手以内 2 応手 B*7c 6d5d G*5e 4d5e S*4e
+156手目 P*2c 相手の詰み確認 5 手以内 2 応手 B*7c 6d5d G*5e 4d5e S*4e
+156手目 P*2e 相手の詰み確認 5 手以内 2 応手 B*7c 6d5d G*5e 4d5e S*4e
+156手目 P*2f 相手の詰み確認 5 手以内 2 応手 B*7c 6d5d G*5e 4d5e S*4e
+156手目 P*2g 相手の詰み確認 5 手以内 2 応手 B*7c 6d5d G*5e 4d5e S*4e
+156手目 P*2h 相手の詰み確認 5 手以内 2 応手 B*7c 6d5d G*5e 4d5e S*4e

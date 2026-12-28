@@ -8,6 +8,7 @@ test: all build/net build/rules build/value build/search-test build/self build/f
 	build/mate-test
 	build/net
 	python3 tests/league.py verify
+	python3 tests/witness.py
 	python3 tests/records.py
 	python3 tests/fit.py
 	python3 tests/protocol.py
