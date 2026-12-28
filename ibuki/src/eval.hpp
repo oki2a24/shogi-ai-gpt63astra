@@ -8,5 +8,6 @@ constexpr int gain(int t){return value[t]+held[t&7];}
 constexpr int benefit(const Board& b,Move m){
     return gain(b.at(dst(m)))+(plus(m)?value[b.placed(m)]-value[b.at(src(m))]:0);
 }
-int evaluate(const Board& b);
+/// 非王手の局面で出力先があれば接触王手と桂打ちによる一手詰めも検査する。
+int evaluate(const Board& b,Move* mate=nullptr);
 }

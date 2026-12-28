@@ -101,7 +101,7 @@ int exchange(const Board& b,Move m){
 /// ヒープ上に探索スタックと履歴表をまとめ、反復間で再利用する。
 struct Search::Data{
     std::vector<Bucket> tt;
-    struct Cached{U64 key;int score;};
+    struct Cached{U64 key;int score;Move mate;};
     Cached cache[65536]{};
     uint8_t age=0;
     int16_t hist[2][16384]{},follow[Actions][Actions]{};
@@ -172,7 +172,14 @@ struct Search::Data{
         Move danger=0;
         if(!check){
             Cached& old=cache[b.key>>48];
-            if(old.key!=b.key||!b.key) old={b.key,evaluate(b)};
+            if(old.key!=b.key||!b.key){
+                old.key=b.key;
+                old.score=evaluate(b,&old.mate);
+            }
+            if(old.mate&&!limited){
+                f.length=1;f.pv[0]=old.mate;
+                return Mate-ply-1;
+            }
             eval=f.staticScore=old.score;
             improving=ply>=2&&eval>stack[ply-2].staticScore;
             if(q){

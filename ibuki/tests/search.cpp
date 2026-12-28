@@ -21,6 +21,13 @@ int main(){
     auto win=engine.run(p,{},limit);
     assert(win.score==Mate-1&&find(p,usi(win.line[0])));
     assert(checkers(play(p,win.line[0])));
+    // why: 静止探索の境界で金打ちの詰めろを無視して歩を突くと、次の一手で負ける。
+    Board danger=parse("7lk/7p1/p6S1/9/9/9/9/9/K8 w G 1");
+    auto ignore=find(danger,"9c9d");
+    assert(ignore);
+    limit.depth=1;
+    auto lost=engine.run(danger,{},limit,{ignore});
+    assert(lost.score==2-Mate&&lost.line.size()==2&&usi(lost.line.back())=="G*1b");
     // why: 同一局面を4回たどり、連続王手だけを反則にする。
     for(bool checks:{false,true}){
         Board t=parse(checks?"4k4/4R4/9/9/9/9/9/9/K8 w - 1":"4k4/9/9/9/9/9/9/9/K8 w - 1");

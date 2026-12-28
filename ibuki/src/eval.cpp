@@ -185,6 +185,28 @@ int adjustment(const Board& b,int c,const Cover& us,const Cover& them,Sample* sa
     use(8100+stock*18+9*(c==b.turn)+count(safe&ring&empty));
     return correction;
 }
+// 現在の利きから詰みそうな駒打ちだけ試し、最後は全ての合法応手で確定する。
+Move finishDrop(const Board& b,const Cover& us){
+    int c=b.turn,k=b.king[1-c];
+    const auto& h=b.hand[c];
+    if(!(h[G]|h[S]|h[N]|h[B]|h[R]|h[L])||k==None) return 0;
+    Bits ring=step[K][k];
+    Bits open=ring&~(us.all|b.side[1-c]);
+    Bits contact=ring&us.all&~b.occ();
+    if(!contact&&!h[N]) return 0;
+    for(int t:{G,R,S,B,N,L}) if(h[t]){
+        Bits target=reach((1-c)*16+t,k,b.occ())&(t==N?full&~b.occ():contact);
+        while(target){
+            int s=pop(target);
+            if(open&~reach(16*c+t,s,b.occ()^bit(k))) continue;
+            Move m=make(81+t,s);
+            Moves replies;
+            legal(play(b,m),replies,bit(s),false);
+            if(!replies.n) return m;
+        }
+    }
+    return 0;
+}
 int base(const Board& b,const Cover& us,const Cover& them){
     return pressure(b,b.turn,us,them)-pressure(b,1-b.turn,them,us)+22;
 }
@@ -199,9 +221,10 @@ Sample features(const Board& b){
     adjustment<true>(b,1-c,them,us,&out);
     return out;
 }
-int evaluate(const Board& b){
+int evaluate(const Board& b,Move* mate){
     int c=b.turn;
     auto us=examine<true>(b,c),them=examine<true>(b,1-c);
+    if(mate) *mate=finishDrop(b,us);
     int score=base(b,us,them)+adjustment<false>(b,c,us,them,nullptr)-adjustment<false>(b,1-c,them,us,nullptr);
     return std::clamp(score,-24000,24000);
 }
