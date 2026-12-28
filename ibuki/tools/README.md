@@ -52,3 +52,18 @@ cat "$d/first" "$d/later" | python3 ibuki/tests/generate.py all
 - later `36b0b50a0282316fa06ccd9e19765e7153206c25fe95f06af4eac2bbb405daa4`
 - 提出係数 `2a3bf02ea0d811ef329456b4184fe30b5a0c65b22c83c39be238fc5114be295c`
 - `ibuki/build/Ibuki-1.0-training.zip`（Git対象外） `cd42c05cc1513b84552654f1861b3317642d387972caf5bdfecf332d26104d00`
+
+## 係数を固定した後の追加検証
+
+第二世代の生成は番号27999まで続いた。番号24000～27999の4,000局を学習と採用判断に含めず別に保存した。学習と同じ探索器で作った標本なので、相手の違いに対する検証ではない。[独立審判で545,003手を再生](../results/replay-holdout.txt)した。各行の先頭の番号だけを一意な末尾9の番号に読み替え、4,000局全てを[検証器](validation.cpp)に渡した。[結果](../results/holdout.txt) は評価対象431,009局面で勝敗対数損失が順に0.626531、0.624594、0.620764。
+
+- `ibuki/build/Ibuki-1.0-holdout.zip` のSHA-256は `48babe6a5ea79100febad756a10e8ea80c216411ffcc6022870c1d89656ef7dd`。
+- 展開した holdout のSHA-256は `6851156782bc91914a70033c52460c5bd5fece1b7c7e9140ee4222df15794764`。
+
+上記の再現手順の続きとして実行できる。
+
+```sh
+"$d/b/ibuki/build/generate" 24000 4000 3650 6 > "$d/holdout"
+python3 ibuki/tests/generate.py all < "$d/holdout"
+awk '{$1=$1*10+9; print}' "$d/holdout" | ibuki/build/validation "$d/w1" "$d/mid" "$d/submitted"
+```
