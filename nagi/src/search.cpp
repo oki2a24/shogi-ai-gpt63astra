@@ -141,8 +141,8 @@ int Search::visit(const Board& b,Mask checks,int d,int lo,int hi,int ply,int sta
         }else if(!pv&&std::abs(hi)<Win){
             int guess=stat;
             if(((bound&Lower)&&old>guess)||((bound&Upper)&&old<guess)) guess=old;
-            if(d<=6&&guess-(104*d+32-60*improves)>=hi) return (guess+hi)/2;
-            if(d>=3&&guess>=hi&&stat>=hi-80&&a.last&&count(b.side[b.turn])>=4){
+            if(d<=7&&guess-(93*d+22-50*improves)>=hi) return (guess+hi)/2;
+            if(d>=3&&guess>=hi&&stat>=hi-130&&a.last&&count(b.side[b.turn])>=4){
                 Board c=b;
                 pass(c);
                 int reduction=3+d/4+std::min(3,std::max(0,stat-hi)/250);
@@ -159,7 +159,7 @@ int Search::visit(const Board& b,Mask checks,int d,int lo,int hi,int ply,int sta
             }
         }
     }
-    if(!root&&!tt&&!inCheck&&d>=5&&(pv||cut)) --d;
+    if(!root&&!tt&&!inCheck&&d>=4&&(pv||cut)) --d;
     generate(b,a.list,checks,q,!root&&!inCheck);
     if(!a.list.n){
         if(!q||inCheck) return ply-mateValue;
@@ -194,7 +194,7 @@ int Search::visit(const Board& b,Mask checks,int d,int lo,int hi,int ply,int sta
         a.order[i]=priority;
     }
     int searched=0,quiets=0;
-    int quietLimit=3+(d*d* (improves?3:2))/2;
+    int quietLimit=2+(d*d*(improves?2:1))/2;
     bool mayPrune=!root&&!inCheck&&!danger&&!pv;
     Mask checksFrom[16],discover=0;
     bool fast=a.list.n>22&&!q;
@@ -218,8 +218,8 @@ int Search::visit(const Board& b,Mask checks,int d,int lo,int hi,int ply,int sta
         if(!need) gives=checksFrom[after(b,m)]&bit(x);
         if(!need&&!gives&&quiet&&searched&&best>-Win&&mayPrune){
             if(d<=7&&quiets>=quietLimit&&hist<3800) continue;
-            if(d<=3&&stat+110+145*d<lo&&hist<2500) continue;
-            if(d<=5&&hist< -1300*d) continue;
+            if(d<=3&&stat+68+114*d<lo&&hist<2500) continue;
+            if(d<=5&&hist< -1000*d) continue;
         }
         Board child=b;
         play(child,m);
@@ -227,21 +227,24 @@ int Search::visit(const Board& b,Mask checks,int d,int lo,int hi,int ply,int sta
         __builtin_prefetch(&table[(child.hash>>1)&(table.size()-1)],0,1);
         if(q&&!inCheck&&!gives){
             if(stat+profit(b,m)+125<lo){best=std::max(best,stat+profit(b,m));continue;}
-            if(a.order[i]<0||(d< -5&&x!=to(a.last)&&victim!=R&&victim!=B)) continue;
+            if(a.order[i]<0||(d< -3&&x!=to(a.last)&&victim!=R&&victim!=B)) continue;
+            if(searched>=3&&x!=to(a.last)&&victim<P+4) continue;
         }
+        if(!q&&searched&&best>-Win&&gives&&mayPrune&&d<=3&&i>4
+            &&exchange(b,m)<-220*d) continue;
         if(!q&&searched&&best>-Win&&!gives&&mayPrune){
             if(quiet){
                 if(d<=7&&quiets>=quietLimit&&hist<3800) continue;
-                if(d<=3&&stat+110+145*d<lo&&hist<2500) continue;
-                if(d<=5&&hist< -1300*d) continue;
+                if(d<=3&&stat+68+114*d<lo&&hist<2500) continue;
+                if(d<=5&&hist< -1000*d) continue;
                 if(d<=5&&hist<1700&&exchange(b,m)<-90*d) continue;
             }else if(d<=4&&a.order[i]<0&&exchange(b,m)<-110*d*d) continue;
         }
         int plus=0;
-        if(!q&&!root&&ext<11){
+        if(!q&&!root&&ext<7){
             if(inCheck&&a.list.n==1) plus=1;
-            else if(gives&&(pv||exchange(b,m)>=-60)) plus=1;
-            else if(pv&&!quiet&&x==to(a.last)&&d<=4&&ext<6) plus=1;
+            else if(gives&&(pv||d>=3)&&exchange(b,m)>=0) plus=1;
+            else if(pv&&!quiet&&x==to(a.last)&&d<=3&&ext<3) plus=1;
         }
         int next=d-1+plus;
         auto& frame=stack[ply+1];
@@ -249,12 +252,13 @@ int Search::visit(const Board& b,Mask checks,int d,int lo,int hi,int ply,int sta
         path.push_back({child.hash,bool(gives)});
         int score;
         if(!searched)
-            score=-visit(child,gives,next,-hi,-lo,ply+1,start,!cut,ext+plus);
+            score=-visit(child,gives,next,-hi,-lo,ply+1,start,!pv&&!cut,ext+plus);
         else{
             int r=0;
-            if(d>=3&&searched>=1+int(pv)&&!gives&&!plus&&!danger){
+            if(d>=3&&searched>=1+int(pv)&&!plus&&!danger){
                 r=reduction[std::min(d,99)][searched+1]-int(pv)+int(cut)-int(inCheck)
                     +int(!improves&&!pv)-hist/3000;
+                if(gives) r=std::min(2,r-2);
                 if(!quiet) r=(a.order[i]<0)?r/2:0;
                 else if(m==a.killer[0]||m==a.killer[1]) --r;
                 r=std::clamp(r,0,next-1);
