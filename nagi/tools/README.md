@@ -23,3 +23,26 @@ python3 tests/records.py replay <build/one
 build/fit 13 0.60 <build/one >build/b.inc
 build/fit 0 0.60 build/a.inc build/b.inc <build/one
 ```
+
+## 2世代と提出用の整数表
+
+第2世代は c945d3b を別のディレクトリに展開して作った build/self を build/selfA に置く。自己対局は最初の14,000局を使用し、[独立再生](../results/check-second.txt)した。残り4,000局は係数選びに使わない。検証用も含めた3万局のうち、学習は2,081,125局面、検証は228,255局面。2世代目の先頭10,000局を使った途中版も含めて比較する。
+
+```sh
+build/selfA 16000 18000 3500 8 >build/two
+head -14000 build/two >build/second
+tail -4000 build/two >build/unseen
+head -10000 build/two >build/part
+cat build/one build/part | build/fit 12 0.60 >build/c.inc
+cat build/one build/second >build/train
+build/fit 15 0.60 <build/train >build/e.inc
+build/fit 15 0.78 <build/train >build/f.inc
+build/fit 0 0.60 build/a.inc build/b.inc build/c.inc build/e.inc build/f.inc <build/train
+cmp src/factors.inc build/f.inc
+python3 tests/records.py replay <build/second
+```
+
+[途中版](../results/learn-c.txt)、[勝敗比率60%](../results/learn-e.txt)、[勝敗比率78%](../results/learn-f.txt) と[同一検証局面での比較](../results/valid.txt)。整数表の勝敗対数損失は基本点0.5989343、初期6千局0.5604110、1万6千局0.5555498、2世代2万6千局0.5501733、3万局で勝敗60%は0.5487407、勝敗78%は0.5475852。最後の2版だけは教師の混合比以外をそろえた。勝敗78%、現在13.2%、平滑値8.8%を採用した。実戦で2種類の混合比の差を確認したわけではない。
+
+- build/second SHA-256 `dd050c1e42e2ad72a0f67314f705be1b3f0ad9e8d5bb06ddc7003532f9dbea4b`
+- build/f.inc SHA-256 `2e3a0ae540eb0a423b70506654382d38fce627b24fa58c6e89617dc435e8f724`
