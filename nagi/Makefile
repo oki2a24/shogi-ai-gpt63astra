@@ -1,7 +1,7 @@
 CXXFLAGS := -O3 -std=c++20 -Wall -Wextra -Isrc -pthread
 .PHONY: all test
-all: build/rules build/value build/search-test
-test: all build/self build/fit build/mate-test
+all: Nagi
+test: all build/rules build/value build/search-test build/self build/fit build/mate-test
 	build/rules
 	build/value
 	build/search-test
@@ -9,6 +9,8 @@ test: all build/self build/fit build/mate-test
 	python3 tests/league.py verify
 	python3 tests/records.py
 	python3 tests/fit.py
+	python3 tests/protocol.py
+	ENGINE=./Nagi python3 ../hayate/tests/proofs.py
 build:
 	mkdir -p build
 build/%.o: src/%.cpp $(wildcard src/*.hpp) | build
@@ -28,4 +30,7 @@ build/self: tools/self.cpp $(CORE)
 build/fit: tools/fit.cpp build/board.o build/eval.o
 	$(CXX) $(CXXFLAGS) $^ -o $@
 build/mate-test: tests/mate.cpp build/mate.o build/board.o
+	$(CXX) $(CXXFLAGS) $^ -o $@
+build/usi.o: src/lines.inc
+Nagi: build/usi.o build/mate.o $(CORE)
 	$(CXX) $(CXXFLAGS) $^ -o $@
