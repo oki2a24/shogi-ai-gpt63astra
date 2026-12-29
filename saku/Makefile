@@ -5,11 +5,12 @@ build:
 	mkdir -p build
 build/%: tests/%.cpp src/board.hpp | build
 	$(CXX) $(CXXFLAGS) $< -o $@
-test: all build/fit build/games build/eval build/search
+test: all build/checks build/fit build/games build/eval build/search
 	build/spec
+	build/checks
 	build/eval
 	build/search
-	python3 tests/events.py test
+	python3 tests/league.py test
 	python3 tests/samples.py
 	python3 tests/fit.py
 	python3 tests/protocol.py
@@ -28,3 +29,4 @@ build/fit: tools/fit.cpp $(VALUE) src/board.hpp | build
 Saku: src/saku.cpp src/mate.hpp src/openings.inc src/board.hpp $(SEARCH)
 	$(CXX) $(CXXFLAGS) $< -o $@
 build/measure: $(SEARCH)
+build/checks: $(SEARCH)
