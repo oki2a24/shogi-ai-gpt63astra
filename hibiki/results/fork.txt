@@ -1,0 +1,7 @@
+開始117から 3c8h+ 7h8h B*4d 2f2d
+80000 P*2c info depth 11 cp -395 pv P*2c 2d4d 4c4d B*6e R*8b P*8g P*3a B*4c 6a5b 4c2e+ 6c6d
+80000 P*2h info depth 12 cp -115 pv P*2h B*7g P*8g 8h7h 8g8h+ 7h8h 2h2i+ 2d2i 4d7g+ 8i7g B*5e P*8e
+80000 全候補 info depth 10 cp 31 pv 8d8h+ 7i8h 4d8h+ 4i5i 8h9i B*8c G*5a 8c5f+ L*8b 5f4e 8b8i+
+600000 P*2c info depth 16 cp -300 pv P*2c 2d4d 8d4d P*8b 7a8b B*3e R*2h 3e4d 4c4d B*1f B*7b 4i3i 2h2d+ R*2g 2d1e 1f3d
+600000 P*2h info depth 16 cp -121 pv P*2h B*7g 2h2i+ 7g4d 4c4d 2d2i 4a4b B*6f 8d6d 7i6h N*5d 6f5e 6d8d P*8b 8d8b 5e4d
+600000 全候補 info depth 14 cp 120 pv 4d8h+ 2d8d 8h7i 4i5i P*8b P*2c 2b3c B*6h 7i7h R*7g 7h7g 8i7g 4a4b
