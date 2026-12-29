@@ -1,0 +1,27 @@
+--- src/score.h
++++ src/score.h
+@@ -8 +8 @@
+-constexpr int dimension=15100;
++constexpr int dimension=20500;
+@@ -149,0 +150,21 @@
++            // 守備金銀のうち、自玉以外から支えのある駒を独立に数える。
++            int home=s.king[c];
++            Map shell=jumps[King][home];
++            Map guards=s.army[c]&(s.groups[Gold]|s.groups[Silver]);
++            Map adjacent=guards&shell;
++            int linked=count(adjacent&pressure);
++            emit(15100+9*count(adjacent)+linked);
++            Map siege=ring&s.army[enemy]&(s.groups[Gold]|s.groups[Silver]);
++            emit(15200+hand*81+9*count(siege&support)+count(siege&pressure));
++            emit(16500+9*count(siege&strong)+exits);
++            // 敵玉から見て正面・横・背後のどこが薄いか。端と盤外を区別する。
++            Map front=ring&jumps[enemy*16+Silver][target]&jumps[enemy*16+Gold][target];
++            Map wings=ring&~front;
++            emit(16600+hand*16+4*count(front&support)+count(front&pressure));
++            emit(16900+hand*36+6*count(wings&support)+count(wings&pressure));
++            emit(17500+9*count(near&zone.twice[c]&~support)+over);
++            emit(17700+9*count(s.army[enemy]&ring&~support)+doubleHit);
++            int invaders=std::min(8,count(camp[c]&s.army[c]&~s.groups[Pawn]));
++            emit(17800+hand*81+9*invaders+count(ring&support));
++            emit(19100+9*count(siege&zone.twice[enemy])+exits);
++            emit(19200+hand*81+9*count(ring&support)+count(ring&pressure));
