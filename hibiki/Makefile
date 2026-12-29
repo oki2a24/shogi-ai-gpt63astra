@@ -5,10 +5,11 @@ build:
 	mkdir -p build
 build/%: tests/%.cc src/game.h | build
 	$(CXX) $(CXXFLAGS) $< -o $@
-test: all build/possible build/score build/read build/self build/train
+test: all build/repetition build/possible build/score build/read build/self build/train
 	build/law
 	build/score
 	build/read
+	build/repetition
 	build/possible
 	python3 tests/arena.py test
 	python3 tests/corpus.py
@@ -27,7 +28,7 @@ build/train: tools/train.cc src/game.h $(EVAL) | build
 Hibiki: src/main.cc src/solve.h $(SEARCH) src/game.h
 	$(CXX) $(CXXFLAGS) $< -o $@
 build/bench: $(SEARCH)
-build/possible: $(SEARCH)
+build/possible build/repetition: $(SEARCH)
 
 .PHONY: dist
 dist: Hibiki | build
