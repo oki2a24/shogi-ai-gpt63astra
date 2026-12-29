@@ -15,7 +15,7 @@ struct Branch{
 struct Proof{
     std::vector<Branch> pool;
     std::function<bool()> done;
-    int count=0,maxSize;
+    int count=0,maxSize,depth;
     bool halt=false,limited=false;
     U keys[81];
 };
@@ -25,7 +25,7 @@ inline void dfpn(Proof& a,const Pos& p,int ix,int ply,int x,int y){
     Branch& b=a.pool[ix];
     if(!b.begin){
         a.count++;
-        if(ply>=77){a.limited=true;b.proof=ply%2?0:huge;b.refute=huge-b.proof;return;}
+        if(ply>a.depth){a.limited=true;b.proof=ply%2?0:huge;b.refute=huge-b.proof;return;}
         for(int i=ply-4;i>=0;i-=2)if(a.keys[i]==p.key){
             b.proof=ply%2?0:huge;b.refute=huge-b.proof;return;
         }
@@ -73,9 +73,9 @@ inline void dfpn(Proof& a,const Pos& p,int ix,int ply,int x,int y){
         if(a.halt)return;
     }
 }
-inline Answer solve(const Pos& p,const std::function<bool()>& done,int capacity=1000000){
+inline Answer attempt(const Pos& p,const std::function<bool()>& done,int capacity,int depth){
     Proof a{};
-    a.done=done;a.maxSize=capacity;
+    a.done=done;a.maxSize=capacity;a.depth=depth;
     a.pool.reserve(capacity);a.pool.emplace_back();
     dfpn(a,p,0,0,huge,huge);
     Answer r;r.visits=a.count;
@@ -95,6 +95,18 @@ inline Answer solve(const Pos& p,const std::function<bool()>& done,int capacity=
             ix=chosen;r.pv.push_back(a.pool[ix].m);
         }
     }else if(!a.pool[0].refute&&!a.limited)r.status=-1;
+    return r;
+}
+
+/// 時間内に短い証明が得られなければ、直前に確認済みの詰みを使う。
+inline Answer solve(const Pos& p,const std::function<bool()>& done,int capacity=1000000){
+    Answer r=attempt(p,done,capacity,75);
+    while(r.pv.size()>=3&&!done()){
+        auto q=attempt(p,done,std::min(capacity,125000),int(r.pv.size())-2);
+        r.visits+=q.visits;
+        if(q.status!=1)break;
+        r.pv.swap(q.pv);
+    }
     return r;
 }
 }

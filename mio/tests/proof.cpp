@@ -6,7 +6,7 @@ int main(){
     // why: 一手詰めがなくても連続王手なら詰む。最長応手を代表手順にする。
     for(auto [s,d]:{std::pair{"7lk/7p1/7S1/9/9/9/9/9/K8 b GP 1",1},
                      {"3lkl3/3p1p3/4b4/3NR4/9/9/9/9/K8 b l 1",3},
-                     {"7l1/6ppk/9/9/9/9/9/7R1/K8 b GS 1",7}}){
+                     {"7l1/6ppk/9/9/9/9/9/7R1/K8 b GS 1",7},{"8k/1r7/9/9/9/9/9/KPP6/1L7 w gs 1",7}}){
         Pos p=parse(s);
         auto ans=solve(p,[]{return false;});
         std::cout<<"詰み "<<ans.pv.size()<<"手 "<<ans.visits<<"展開"<<std::endl;
