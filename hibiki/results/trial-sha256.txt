@@ -1,0 +1,2 @@
+d18d0f4bafaabd2548c46c76dcd301092493c874dc261c01773dba415d18a68e  build/A
+0469926f66a714898fee4e2085258b5d27d932bad62e88dba017d91f6e50fe86  /Users/oki2a24/shogi-ai-gpt63astra/nagi/Nagi

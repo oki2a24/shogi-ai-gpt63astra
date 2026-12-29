@@ -25,3 +25,4 @@ build/train: tools/train.cc src/game.h $(EVAL) | build
 	$(CXX) $(CXXFLAGS) $< -o $@
 Hibiki: src/main.cc src/solve.h $(SEARCH) src/game.h
 	$(CXX) $(CXXFLAGS) $< -o $@
+build/bench: $(SEARCH)
