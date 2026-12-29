@@ -48,6 +48,20 @@ template<bool collect,bool learned> inline int valueOf(const Board& b,Net& a,Row
         Bits q=b.occupancy[c],pp=q&b.kind[P];
         a.one[c]=a.pawn[c]=a.minor[c]=c?pp<<1:pp>>1;
         int base=0;
+        if constexpr(learned&&!collect){
+            // 歩の利きは全筋分計算済み。位置表と接触だけをまとめて取り出す。
+            q^=pp;
+            auto us=ownSquare[me][P],them=otherSquare[op][P];
+            while(pp){
+                int t=home(next(pp),c);
+                base+=us[t]+them[t];
+            }
+            Bits pawnContacts=busy&a.pawn[c];
+            while(pawnContacts){
+                int v=b.sq[next(pawnContacts)];
+                base+=params[6200+((c!=(v&1))*256+16*P+type(v))*6+1];
+            }
+        }
         while(q){
             int s=next(q),t=home(s,c),man=b.sq[s],k=type(man);
             if constexpr(collect||!learned){

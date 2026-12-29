@@ -151,8 +151,8 @@ inline Bits attacks(const Board& b,int x,int by,Bits busy){
     int reverse=1-by;
     Bits find=(a[P]&step[pc(P,reverse)][x])|(a[N]&step[pc(N,reverse)][x])
         |(a[S]&step[pc(S,reverse)][x])|(a[G]&step[pc(G,reverse)][x])|(a[K]&step[pc(K,0)][x]);
-    if(team&a[B])find|=diag(x,busy)&a[B];
-    if(team&a[R])find|=cross(x,busy)&a[R];
+    find|=diag(x,busy)&a[B];
+    find|=cross(x,busy)&a[R];
     if(team&a[L])find|=(by?slide<0>(x,busy):slide<1>(x,busy))&a[L];
     return find&team;
 }
