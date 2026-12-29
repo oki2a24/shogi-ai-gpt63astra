@@ -1,0 +1,2 @@
+results/tune-D.jsonl {"ms": 210, "overhead": 108, "book": false, "games": 24, "starts": 12, "by_side": [[6, 5, 1], [8, 4, 0]], "total": [14, 9, 1], "reasons": {"no_moves": 23, "limit": 1}, "responses": [1540, 1542], "max_ms": [150.883, 141.058]}
+results/tune-E.jsonl {"ms": 210, "overhead": 108, "book": false, "games": 24, "starts": 12, "by_side": [[6, 6, 0], [8, 4, 0]], "total": [14, 10, 0], "reasons": {"no_moves": 24}, "responses": [1490, 1492], "max_ms": [150.671, 144.616]}
