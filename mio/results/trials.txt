@@ -1,0 +1,2 @@
+results/trial-b.jsonl {"ms": 180, "overhead": 110, "book": false, "games": 12, "starts": 6, "by_side": [[0, 6, 0], [3, 3, 0]], "total": [3, 9, 0], "reasons": {"no_moves": 12}, "responses": [646, 643], "max_ms": [136.482, 129.496]}
+results/trial-c.jsonl {"ms": 180, "overhead": 110, "book": false, "games": 12, "starts": 6, "by_side": [[4, 2, 0], [1, 5, 0]], "total": [5, 7, 0], "reasons": {"no_moves": 12}, "responses": [664, 663], "max_ms": [112.755, 114.647]}
