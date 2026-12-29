@@ -1,0 +1,3 @@
+results/final-akatsuki-1000.jsonl {"ms": 1000, "overhead": 100, "book": true, "games": 8, "starts": 4, "by_side": [[4, 0, 0], [4, 0, 0]], "total": [8, 0, 0], "reasons": {"no_moves": 8}, "responses": [471, 475], "max_ms": [945.425, 909.92]}
+results/final-hayate-1000.jsonl {"ms": 1000, "overhead": 100, "book": true, "games": 8, "starts": 4, "by_side": [[3, 0, 1], [3, 1, 0]], "total": [6, 1, 1], "reasons": {"no_moves": 7, "limit": 1}, "responses": [606, 608], "max_ms": [937.765, 956.788]}
+results/final-ibuki-1000.jsonl {"ms": 1000, "overhead": 100, "book": true, "games": 8, "starts": 4, "by_side": [[3, 0, 1], [3, 1, 0]], "total": [6, 1, 1], "reasons": {"limit": 1, "no_moves": 7}, "responses": [607, 609], "max_ms": [944.184, 912.616]}

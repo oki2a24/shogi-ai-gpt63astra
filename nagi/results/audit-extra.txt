@@ -1,0 +1,2 @@
+results/final-minamo-300.jsonl {"ms": 300, "overhead": 100, "book": false, "games": 8, "starts": 4, "by_side": [[3, 1, 0], [4, 0, 0]], "total": [7, 1, 0], "reasons": {"no_moves": 8}, "responses": [446, 449], "max_ms": [210.665, 224.918]}
+results/final-kohaku-300.jsonl {"ms": 300, "overhead": 100, "book": false, "games": 8, "starts": 4, "by_side": [[4, 0, 0], [4, 0, 0]], "total": [8, 0, 0], "reasons": {"no_moves": 8}, "responses": [338, 342], "max_ms": [208.907, 252.182]}
