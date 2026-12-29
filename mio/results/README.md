@@ -43,3 +43,38 @@ ENGINE=./Mio python3 ../akatsuki/tests/load.py
 - ルートの make -j4 と make test が全7本で成功。統合後の `765ade1` を git archive から別の空ディレクトリに展開し、make -j1 で7本すべての実行ファイルがバイト一致。再度 make test に合格した。ZIPは展開して署名検査と、先後別の詰み全応手検査を含む11試験に合格した。
 - -O1 -fsanitize=address,undefined -fno-sanitize-recover=all で規則、評価、探索、詰みのC++試験と各12,000節点×8局面×3回を実行し異常なし。全局面を網羅した結果ではない。
 - [終盤60問](puzzles.txt)は1問150ms。詰み回答28問について、独立審判で348応手を追跡し最長13手まで確認した。24問の不詰回答は独立証明していない。8問は制限により未解決。
+
+## 提出版の全結果
+
+上位4本との対局は16時37分18秒に終了。水面と琥珀は開始100～103で各8局、230ms、定跡なし。他の条件は主試験と同じ。上位のうち2本が終了した時点で各2局ずつ開始し、16時36分54秒～37分59秒に実施した。
+
+| 対戦相手 | 新規230ms無 | 共通230ms無 | 共通230ms有 | 共通350ms無 | 共通350ms有 | 全条件 |
+|---|---|---|---|---|---|---|
+| 凪 | [7勝17敗](final-nagi-new.jsonl) | [0勝4敗](final-nagi-short-off.jsonl) | [1勝3敗](final-nagi-short-on.jsonl) | [0勝3敗・上限1](final-nagi-long-off.jsonl) | [1勝3敗](final-nagi-long-on.jsonl) | 9勝30敗・上限1 |
+| 伊吹 | [9勝14敗・上限1](final-ibuki-new.jsonl) | [1勝3敗](final-ibuki-short-off.jsonl) | [1勝3敗](final-ibuki-short-on.jsonl) | [1勝3敗](final-ibuki-long-off.jsonl) | [1勝3敗](final-ibuki-long-on.jsonl) | 13勝26敗・上限1 |
+| 暁 | [8勝16敗](final-akatsuki-new.jsonl) | [2勝2敗](final-akatsuki-short-off.jsonl) | [0勝4敗](final-akatsuki-short-on.jsonl) | [3勝1敗](final-akatsuki-long-off.jsonl) | [1勝3敗](final-akatsuki-long-on.jsonl) | 14勝26敗 |
+| 疾風 | [16勝8敗](final-hayate-new.jsonl) | [2勝2敗](final-hayate-short-off.jsonl) | [2勝2敗](final-hayate-short-on.jsonl) | [3勝1敗](final-hayate-long-off.jsonl) | [0勝4敗](final-hayate-long-on.jsonl) | 23勝17敗 |
+| 水面 | [6勝2敗](final-minamo-extra.jsonl) | — | — | — | — | 6勝2敗 |
+| 琥珀 | [8勝0敗](final-kohaku-extra.jsonl) | — | — | — | — | 8勝0敗 |
+
+[全棋譜の再集計](audit.txt)で176局、21,921応答、澪の73勝101敗・手数上限2局。合法手なし172局、時間切れ1局、伊吹の入玉宣言1局、上限2局。千日手、連続王手反則、その他の反則、投了、通信途絶はなし。主試験に加えて凪戦の開始97先手（350ms定跡なし）も上限。宣言は開始97先手（350ms定跡あり）で伊吹が172応答目に行った。
+
+[上位4本](candidates.txt)と[水面・琥珀](extra-check.txt)の全局で開始手順から独立実装と照合。延べ23,240局面・1,779,869合法手で、全合法手、王手、取り・成り・回避、王手状態と入玉宣言が一致した。
+
+同じ2局面だけで4相手を合わせると、230ms定跡なし5勝11敗、あり4勝12敗。350msなし7勝8敗・上限1、あり3勝13敗。定跡有効時が悪かった。双方の定跡を同時に切り替えたため、澪の定跡単独の効果は不明。全試験の勝敗には同じ開始局面の反復がある。試験条件全般への一般化や人間のレーティング換算はしない。
+
+### 追試と手順
+
+凪戦の時間切れを含む組だけを先後とも、上位4本の終了後に1局ずつ再測定した。水面・琥珀の対局の一部と並行。[追試棋譜](recheck.jsonl)は[2敗、澪の最長135.279ms](recheck.txt)。初回の記録を置換しない。超過が再現しなかったことは、負荷だけが原因と証明するものではない。
+
+```sh
+python3 tests/games.py play ./Mio ../nagi/Nagi --offset 102 --pairs 1 --workers 1 --ms 230 --overhead 100 --no-book
+python3 tests/games.py play ./Mio ../minamo/Minamo --offset 100 --pairs 4 --workers 2 --ms 230 --overhead 100 --no-book
+python3 tests/games.py play ./Mio ../kohaku/Kohaku --offset 100 --pairs 4 --workers 2 --ms 230 --overhead 100 --no-book
+```
+
+## 時計・負荷・探索速度
+
+- [標準時計](clocks.txt)は初期600ms＋秒読み180msが132応答、1,200ms＋加算100msが102応答、5秒切れ負けが162応答。合計396応答で超過なし。
+- [7並列試験](load.txt)は通信余裕の既定値55ms、1手140msで448応答。最長130.205ms、超過なし。無限解析を途中で停止する448回の応答は最長27.941ms。実戦の超過と、この別試験の結果を区別する。
+- [固定節点試験](bench.txt)は提出版を対局終了後に計測。8局面各40万節点を3回、実時間中央値は毎秒1,010,522節点。深さ10～15で全回の節点数・得点・主変化が一致。各局面で履歴と64 MiBの置換表を消去。定跡、USI入出力、専用詰み探索は含まない。節点の数え方が異なる他エンジンと単純比較できない。
