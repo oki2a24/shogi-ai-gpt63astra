@@ -5,12 +5,13 @@ build:
 	mkdir -p build
 build/%: tests/%.cc src/game.h | build
 	$(CXX) $(CXXFLAGS) $< -o $@
-test: all build/score build/read build/self
+test: all build/score build/read build/self build/train
 	build/law
 	build/score
 	build/read
 	python3 tests/arena.py test
 	python3 tests/corpus.py
+	python3 tests/weights.py
 EVAL = src/score.h src/coeff.inc
 build/score: $(EVAL)
 SEARCH = src/read.h $(EVAL)
@@ -19,3 +20,5 @@ build/self: tools/self.cc $(SEARCH) src/game.h | build
 	$(CXX) $(CXXFLAGS) $< -o $@
 build/seed: tools/self.cc $(SEARCH) src/game.h | build
 	$(CXX) $(CXXFLAGS) -DFIRST_WAVE $< -o $@
+build/train: tools/train.cc src/game.h $(EVAL) | build
+	$(CXX) $(CXXFLAGS) $< -o $@
