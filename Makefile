@@ -8,6 +8,7 @@ all:
 	$(MAKE) -C nagi
 	$(MAKE) -C mio
 	$(MAKE) -C hibiki
+	$(MAKE) -C saku
 
 test:
 	$(MAKE) -C kohaku test
@@ -18,3 +19,4 @@ test:
 	$(MAKE) -C nagi test
 	$(MAKE) -C mio test
 	$(MAKE) -C hibiki test
+	$(MAKE) -C saku test

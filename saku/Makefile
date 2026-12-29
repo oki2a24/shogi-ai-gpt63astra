@@ -30,3 +30,9 @@ Saku: src/saku.cpp src/mate.hpp src/openings.inc src/board.hpp $(SEARCH)
 	$(CXX) $(CXXFLAGS) $< -o $@
 build/measure: $(SEARCH)
 build/checks: $(SEARCH)
+
+.PHONY: dist
+dist: Saku | build
+	test "$$(uname -s)-$$(uname -m)" = Darwin-arm64
+	zip -qXj - Saku >build/Saku-1.0-macOS-arm64.zip
+	unzip -p build/Saku-1.0-macOS-arm64.zip Saku | cmp Saku -
