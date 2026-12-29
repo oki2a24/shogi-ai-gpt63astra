@@ -1,13 +1,13 @@
 CXXFLAGS = -std=c++20 -O3 -Wall -Wextra -pthread -Isrc
 .PHONY: all test
-all: build/board build/enumerate-test
+all: Mio
 build:
 	mkdir -p build
 build/board: tests/board.cpp src/board.hpp | build
 	$(CXX) $(CXXFLAGS) $< -o $@
 build/enumerate-test: tests/enumerate.cpp src/board.hpp | build
 	$(CXX) $(CXXFLAGS) $< -o $@
-test: all build/rating build/tree build/generate build/fit build/proof
+test: all build/board build/enumerate-test build/rating build/tree build/generate build/fit build/proof
 	build/board
 	build/rating
 	build/tree
@@ -15,6 +15,7 @@ test: all build/rating build/tree build/generate build/fit build/proof
 	python3 tests/games.py test
 	python3 tests/generator.py
 	python3 tests/fit.py
+	python3 tests/usi_mio.py
 RATING = src/board.hpp src/rating.hpp src/data.inc
 build/rating: tests/rating.cpp $(RATING) | build
 	$(CXX) $(CXXFLAGS) $< -o $@
@@ -26,4 +27,6 @@ build/generate: tools/generate.cpp $(TREE) | build
 build/fit: tools/fit.cpp $(RATING) | build
 	$(CXX) $(CXXFLAGS) $< -o $@
 build/proof: tests/proof.cpp src/proof.hpp src/board.hpp | build
+	$(CXX) $(CXXFLAGS) $< -o $@
+Mio: src/main.cpp src/proof.hpp src/routes.inc $(TREE)
 	$(CXX) $(CXXFLAGS) $< -o $@
