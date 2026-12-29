@@ -5,6 +5,10 @@ build:
 	mkdir -p build
 build/%: tests/%.cpp src/board.hpp | build
 	$(CXX) $(CXXFLAGS) $< -o $@
-test: all
+test: all build/eval
 	build/spec
+	build/eval
 	python3 tests/events.py test
+
+VALUE=src/value.hpp src/patterns.inc
+build/eval: $(VALUE)
