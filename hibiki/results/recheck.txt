@@ -1,0 +1,1 @@
+results/recheck-ibuki.jsonl {"ms": 230, "overhead": 110, "book": false, "games": 2, "starts": 1, "by_side": [[1, 0, 0], [1, 0, 0]], "total": [2, 0, 0], "reasons": {"no_moves": 2}, "responses": [115, 116], "max_ms": [126.099, 119.982]}
