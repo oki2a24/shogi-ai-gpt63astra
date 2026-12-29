@@ -177,6 +177,14 @@ inline int keyIndex(const State& s,int part){
     Key mixed=part==0?s.pawnHash:part==1?kings:s.pawnHash^kings;
     return int(mixed>>51);
 }
+/// 空盤でも届かず、射線を開きもしない手だけは王手でないと確定できる。
+inline bool possibleCheck(const State& s,Action m,int k,int target,Map& discovers){
+    int king=s.king[1-s.side];
+    if(square(target)&reach(16*(1-s.side)+k,king,0))return true;
+    if(placed(m))return false;
+    if(discovers==~Map(0))discovers=screens(s,1-s.side);
+    return bool(discovers&square(origin(m)));
+}
 inline int readNode(Workspace& w,const State& s,int depth,int ply,int lo,int hi,
                     int extra,int lower,bool canPass,Map check){
     Layer* a=w.layers+4+ply;
@@ -292,6 +300,8 @@ inline int readNode(Workspace& w,const State& s,int depth,int ply,int lo,int hi,
     Action bestMove=0;
     int quietCount=0,tried=0;
     a[1].killer[0]=a[1].killer[1]=0;
+    int quietLimit=(depth*depth+4)*(1+principal+uptrend)/2;
+    Map discovers=~Map(0);
     for(int n=0;n<moves.size;n++){
         int ix=int(std::max_element(a->priority+n,a->priority+moves.size)-a->priority);
         int order=a->priority[ix];
@@ -305,17 +315,24 @@ inline int readNode(Workspace& w,const State& s,int depth,int ply,int lo,int hi,
             if(best+surplus+200<lo)continue;
             if(stake(k)>surplus&&!adequate(s,m,-48))continue;
         }
-        State child=play(s,m);
-        Map nextCheck=checkers(child);
         int hist=quiet?history(m):0;
-        if(!check&&ply&&tried&&!quietSearch&&!underThreat&&best> -30000){
-            if(quiet&&!nextCheck){
-                if(depth<=7&&quietCount>=(depth*depth+4)*(1+principal+uptrend)/2)continue;
-                if(!principal&&depth<=4&&estimate+110*depth+95+hist/43<lo)continue;
-                if(depth<=4&&hist<-3900*depth)continue;
-                if(depth<=5&&order<600000&&!adequate(s,m,-94*depth))continue;
-            }else if(!nextCheck&&order<0&&depth<=4&&!adequate(s,m,-116*depth))continue;
+        bool consider=!check&&ply&&tried&&!quietSearch&&!underThreat&&best> -30000;
+        bool defer=false;
+        bool cutQuiet=false,see=false;
+        if(consider){
+            cutQuiet=quiet&&((depth<=7&&quietCount>=quietLimit)
+                         ||(!principal&&depth<=4&&estimate+110*depth+95+hist/43<lo)
+                         ||(depth<=4&&hist<-3900*depth));
+            see=quiet?(depth<=5&&order<600000):(order<0&&depth<=4);
+            if(cutQuiet||see){
+                defer=possibleCheck(s,m,k,target,discovers);
+                if(!defer&&(cutQuiet||!adequate(s,m,-(quiet?94:116)*depth)))continue;
+            }
         }
+        State child=play(s,m);
+        __builtin_prefetch(w.cache.data()+4*(child.hash&w.mask));
+        Map nextCheck=checkers(child);
+        if(defer&&!nextCheck&&(cutQuiet||!adequate(s,m,-(quiet?94:116)*depth)))continue;
         int extension=0;
         if(depth>0&&extra<7){
             if(check&&moves.size==1)extension=1;
