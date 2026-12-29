@@ -1,0 +1,10 @@
+100 2f2e 澪対nagi,nagi,澪対akatsuki 60000 depth 12 score cp 129 2f2e 2b8h+ 7i8h B*3c 8h7g 8d8e 3i4h 5a4a B*1h 6a5b 7g6f 3a4b
+100 2f2e 澪対nagi,nagi,澪対akatsuki 360000 depth 15 score cp 98 2f2e 8d8e 2h2f 3b4b 3i4h 2b8h+ 7i8h B*3c 8h7g 3a3b 9g9f 8b8d B*6f 3c6f 2f6f
+100 8h2b+ akatsuki 60000 depth 12 score cp 53 8h2b+ 3a2b B*7g 2b3c 2f2e 8b5b 9i9h 8d8e 2h2f B*4d 7g4d 3c4d
+100 8h2b+ akatsuki 360000 depth 16 score cp 65 8h2b+ 3a2b 2f2e 8d8e B*7g B*3c 2h2f 3b4b 3i4h 6a5b 7i6h 4b4a 9g9f 1c1d 2f3f 8b8d
+110 7g7f 澪対akatsuki,澪対hayate 60000 depth 12 score cp 81 7g7f 3a4b 3i4h 8b8d 2f3f 6a5b 5i5h 2b1c P*2b 1c2b 8h6f 8d7d
+110 7g7f 澪対akatsuki,澪対hayate 360000 depth 15 score cp 21 7g7f 5a4b 8h7g 7c7d 3i4h 7b7c 3g3f 7c6d P*2d 2c2d 2f2d P*2c 2d2g 3c3d 7g2b+
+110 5i6h akatsuki 60000 depth 12 score cp -153 5i6h 8b8d 6h5i 3c3d 7g7f 6a5b 8h2b+ 3a2b B*6f 8d7d 6f7g B*4d
+110 5i6h akatsuki 360000 depth 15 score cp -87 5i6h 3c3d 3i4h 6a5b 7g7f 7b6a 8h2b+ 3a2b B*7g B*3c 4h5i 8b8d 7g3c+ 2b3c B*6f B*9e 6h5h
+110 5i5h hayate 60000 depth 13 score cp -17 5i5h 6a5b 3i4h 3c3d 1f1e 1d1e P*2d 2c2d 2f2d 8b8d 7g7f 2b8h+ 7h8h
+110 5i5h hayate 360000 depth 16 score cp -5 5i5h 3c3d 3i4h 8b8d 7g7f 2b8h+ 7i8h B*4d 2f3f 3d3e 3f2f 6a5b P*2d 2c2d B*7e 8d7d 2f2d
