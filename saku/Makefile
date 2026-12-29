@@ -5,12 +5,13 @@ build:
 	mkdir -p build
 build/%: tests/%.cpp src/board.hpp | build
 	$(CXX) $(CXXFLAGS) $< -o $@
-test: all build/games build/eval build/search
+test: all build/fit build/games build/eval build/search
 	build/spec
 	build/eval
 	build/search
 	python3 tests/events.py test
 	python3 tests/samples.py
+	python3 tests/fit.py
 
 VALUE=src/value.hpp src/patterns.inc
 build/eval: $(VALUE)
@@ -21,3 +22,5 @@ build/games: tools/games.cpp $(SEARCH) src/board.hpp | build
 	$(CXX) $(CXXFLAGS) $< -o $@
 build/first: tools/games.cpp $(SEARCH) src/board.hpp | build
 	$(CXX) $(CXXFLAGS) -DCOLD $< -o $@
+build/fit: tools/fit.cpp $(VALUE) src/board.hpp | build
+	$(CXX) $(CXXFLAGS) $< -o $@
