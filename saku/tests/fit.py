@@ -19,4 +19,18 @@ def test_split():
         assert x.stderr.splitlines()[-1]==data.stderr.splitlines()[-1]
     print('局単位の分離と整数係数の往復 OK')
 
-if __name__=='__main__':test_split()
+
+
+def test_stage():
+    """教師の勝敗比率を序盤だけ変えられることを確かめる。"""
+    # why: 手数による調整で、同じ局の後半の設定まで書き換えないようにする。
+    positions=''.join(f'{10*i+1} 1 7g7f/0 3c3d/0 2g2f/0\n' for i in range(24))+'0 1 7g7f/0\n'
+    def run(extra):
+        return subprocess.run(['build/fit','3','0.79','0.48']+extra,text=True,input=positions,
+                              capture_output=True,check=True).stdout
+    assert run([])==run(['0.79'])
+    assert run(['0.30'])!=run([])
+
+if __name__=='__main__':
+    test_split()
+    test_stage()

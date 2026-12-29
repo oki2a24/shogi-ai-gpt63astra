@@ -17,7 +17,7 @@ using Weights=std::array<float,width>;
 constexpr float unit=1110;
 float sigmoid(float x){return 1/(1+std::exp(-x/unit));}
 
-void read(float winPart,float smooth){
+void read(float winPart,float smooth,float early){
     std::string line;
     while(std::getline(std::cin,line)){
         std::istringstream row(line);
@@ -48,7 +48,10 @@ void read(float winPart,float smooth){
             auto& x=set[--i];
             float later=x.player?1-ahead:ahead;
             float probability=x.guess+smooth*(later-x.guess);
-            x.target=probability+winPart*(x.actual-probability);
+            // 序盤では最終結果と距離があるため、探索評価を重くできるようにする。
+            float fraction=std::clamp((x.ply-24)/54.f,0.f,1.f);
+            float portion=early+(winPart-early)*fraction;
+            x.target=probability+portion*(x.actual-probability);
             ahead+=0.195f*((x.player?1-x.guess:x.guess)-ahead);
         }
     }
@@ -79,7 +82,8 @@ int main(int argc,char** argv){
     if(argc<4)return 1;
     initBoard();initValue();
     int loops=std::stoi(argv[1]);
-    read(std::stof(argv[2]),std::stof(argv[3]));
+    float result=std::stof(argv[2]);
+    read(result,std::stof(argv[3]),loops&&argc>4?std::stof(argv[4]):result);
     if(valid.empty()||(loops&&train.empty()))return 1;
     std::cerr<<"訓練 "<<train.size()<<" 検証 "<<valid.size()<<" / 全体 先手 後手 40手未満 40〜89手 90手以降\n";
     Weights w{},sum{},grad{},avg{};
