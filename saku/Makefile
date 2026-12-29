@@ -5,14 +5,19 @@ build:
 	mkdir -p build
 build/%: tests/%.cpp src/board.hpp | build
 	$(CXX) $(CXXFLAGS) $< -o $@
-test: all build/eval build/search
+test: all build/games build/eval build/search
 	build/spec
 	build/eval
 	build/search
 	python3 tests/events.py test
+	python3 tests/samples.py
 
 VALUE=src/value.hpp src/patterns.inc
 build/eval: $(VALUE)
 
 SEARCH=src/engine.hpp $(VALUE)
 build/search: $(SEARCH)
+build/games: tools/games.cpp $(SEARCH) src/board.hpp | build
+	$(CXX) $(CXXFLAGS) $< -o $@
+build/first: tools/games.cpp $(SEARCH) src/board.hpp | build
+	$(CXX) $(CXXFLAGS) -DCOLD $< -o $@
