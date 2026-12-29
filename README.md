@@ -1,25 +1,26 @@
 # 将棋AI
 
-C++で開発したUSI将棋エンジン8本を収録しています。直接対局による暫定首位は **凪（Nagi）1.0** です。
+C++で開発したUSI将棋エンジン9本を収録しています。直接対局による暫定首位は **朔（Saku）1.0** です。
 
-2026年12月29日に追加した **響（Hibiki）1.0** は、提出版220局で139勝80敗・手数上限1局でした。凪には21勝23敗で、ほかの6本に勝ち越し、暫定2位です。新規12局面の凪戦では16勝8敗、共通の開始96・97では3勝13敗、追加の1秒戦は2勝2敗でした。
+2026年12月30日に追加した **朔（Saku）1.0** は、提出版248局で170勝77敗、手数上限1局。凪と響にそれぞれ26勝18敗、既存8本すべてに勝ち越しました。新規12局面の定跡なしでは凪に16勝8敗、響に11勝13敗でした。
 
-[響の全棋譜と検証条件](hibiki/results/README.md) ・ [次回への引き継ぎ](hibiki/HANDOFF.md) ・ [前回の澪の記録](mio/results/README.md)
+[朔の全棋譜と検証条件](saku/results/README.md) ・ [次回への引き継ぎ](saku/HANDOFF.md) ・ [前回の響の記録](hibiki/results/README.md)
 
 ## 実測による暫定順位
 
-提出版同士の直接対局の勝ち越しで並べています。開発日は各エンジンの最初の実装コミットの日付です。
+提出版同士の直接対局の勝ち越しで並べています。開発日は各エンジンの最初の実装コミットの日付です。既存8本の開発モデルと未確認だった推論設定は利用者の申告を反映しました。朔は今回確認できるモデル名を記し、推論設定は利用者指定の未確認時の表記に従いました。
 
 | 順位 | エンジン | 開発日 | 開発モデル | 推論設定 | 主な特徴と技術資料 |
 |---:|---|---|---|---|---|
-| 1 | [凪 Nagi 1.0](nagi/README.md) | 2026-12-29 | GPT-6.3 Astra | Max | [2世代3万局、守備の連携・持駒別の退路、静止探索の入口で移動と駒打ちの詰みを確認](nagi/DESIGN.md) |
-| 2 | [響 Hibiki 1.0](hibiki/README.md) | 2026-12-29 | GPT-6.3 Astra | Max | [2世代27,000局、駒の支えと当たりの方向別評価、1・2・4手前の応手履歴、王手候補の事前判定](hibiki/DESIGN.md) |
-| 3 | [伊吹 Ibuki 1.0](ibuki/README.md) | 2026-12-28 | GPT-6.3 Astra | Max | [自己対局24,000局、歩形と両玉ごとの対局中の評価補正、駒打ちの一手詰め](ibuki/DESIGN.md) |
-| 4 | [暁 Akatsuki 1.0](akatsuki/README.md) | 2026-12-28 | GPT-6.3 Astra | Max | [筋ごとのビット配置、2世代の自己対局、戦力別の玉周辺評価](akatsuki/DESIGN.md) |
-| 5 | [澪 Mio 1.0](mio/README.md) | 2026-12-29 | GPT-6.3 Astra | Max | [2世代2万局、駒打ちの王手地点と退路、玉の周囲の駒と利き、詰み証明後の短縮](mio/DESIGN.md) |
-| 6 | [疾風 Hayate 1.0](hayate/README.md) | 2026-12-27 | GPT-6.3 Astra | Max | [自己対局12,000局での評価補正、応手履歴と証明数探索](hayate/DESIGN.md) |
-| 7 | [水面 Minamo 1.0](minamo/README.md) | 2026-12-26 | GPT-6.3 Astra | Max | [ビットボード、深さ優先証明数探索、利きの重なり](minamo/DESIGN.md) |
-| 8 | [琥珀 Kohaku 1.0](kohaku/README.md) | 2026-12-26 | GPT-6.3 Astra | Ultra | [玉からの射線、反復深化、手作業による評価](kohaku/DESIGN.md) |
+| 1 | [朔 Saku 1.0](saku/README.md) | 2026-12-30 | GPT-6（Codex） | Max（未確認） | [2世代34,000局、玉からの距離別に利きを評価、直前2手の組で評価を補正](saku/DESIGN.md) |
+| 2 | [凪 Nagi 1.0](nagi/README.md) | 2026-12-29 | GPT-6.3 Astra | Max | [2世代3万局、守備の連携・持駒別の退路、静止探索の入口で移動と駒打ちの詰みを確認](nagi/DESIGN.md) |
+| 3 | [響 Hibiki 1.0](hibiki/README.md) | 2026-12-29 | GPT-6.3 Astra | Max | [2世代27,000局、駒の支えと当たりの方向別評価、1・2・4手前の応手履歴、王手候補の事前判定](hibiki/DESIGN.md) |
+| 4 | [伊吹 Ibuki 1.0](ibuki/README.md) | 2026-12-28 | GPT-6.3 Astra | Max | [自己対局24,000局、歩形と両玉ごとの対局中の評価補正、駒打ちの一手詰め](ibuki/DESIGN.md) |
+| 5 | [暁 Akatsuki 1.0](akatsuki/README.md) | 2026-12-28 | GPT-6.3 Astra | Max | [筋ごとのビット配置、2世代の自己対局、戦力別の玉周辺評価](akatsuki/DESIGN.md) |
+| 6 | [澪 Mio 1.0](mio/README.md) | 2026-12-29 | GPT-6.3 Astra | Max | [2世代2万局、駒打ちの王手地点と退路、玉の周囲の駒と利き、詰み証明後の短縮](mio/DESIGN.md) |
+| 7 | [疾風 Hayate 1.0](hayate/README.md) | 2026-12-27 | GPT-6.3 Astra | Max | [自己対局12,000局での評価補正、応手履歴と証明数探索](hayate/DESIGN.md) |
+| 8 | [水面 Minamo 1.0](minamo/README.md) | 2026-12-26 | GPT-6.3 Astra | Max | [ビットボード、深さ優先証明数探索、利きの重なり](minamo/DESIGN.md) |
+| 9 | [琥珀 Kohaku 1.0](kohaku/README.md) | 2026-12-26 | GPT-6.3 Astra | Ultra | [玉からの射線、反復深化、手作業による評価](kohaku/DESIGN.md) |
 
 ### 直接対局と全棋譜
 
@@ -27,6 +28,14 @@ C++で開発したUSI将棋エンジン8本を収録しています。直接対�
 
 | 対戦 | 勝 | 敗 | 千日手 | 手数上限 | 対局条件と記録 |
 |---|---:|---:|---:|---:|---|
+| 朔 対 凪 | 26 | 18 | 0 | 0 | [新規240無](saku/results/main-nagi-new.jsonl) ・ [240無](saku/results/main-nagi-240off.jsonl) ・ [240有](saku/results/main-nagi-240on.jsonl) ・ [350無](saku/results/main-nagi-350off.jsonl) ・ [350有](saku/results/main-nagi-350on.jsonl) ・ [850有](saku/results/main-nagi-long.jsonl) |
+| 朔 対 響 | 26 | 18 | 0 | 0 | [新規240無](saku/results/main-hibiki-new.jsonl) ・ [240無](saku/results/main-hibiki-240off.jsonl) ・ [240有](saku/results/main-hibiki-240on.jsonl) ・ [350無](saku/results/main-hibiki-350off.jsonl) ・ [350有](saku/results/main-hibiki-350on.jsonl) ・ [850有](saku/results/main-hibiki-long.jsonl) |
+| 朔 対 伊吹 | 25 | 14 | 0 | 1 | [新規240無](saku/results/main-ibuki-new.jsonl) ・ [240無](saku/results/main-ibuki-240off.jsonl) ・ [240有](saku/results/main-ibuki-240on.jsonl) ・ [350無](saku/results/main-ibuki-350off.jsonl) ・ [350有](saku/results/main-ibuki-350on.jsonl) |
+| 朔 対 暁 | 31 | 9 | 0 | 0 | [新規240無](saku/results/main-akatsuki-new.jsonl) ・ [240無](saku/results/main-akatsuki-240off.jsonl) ・ [240有](saku/results/main-akatsuki-240on.jsonl) ・ [350無](saku/results/main-akatsuki-350off.jsonl) ・ [350有](saku/results/main-akatsuki-350on.jsonl) |
+| 朔 対 澪 | 33 | 7 | 0 | 0 | [新規240無](saku/results/main-mio-new.jsonl) ・ [240無](saku/results/main-mio-240off.jsonl) ・ [240有](saku/results/main-mio-240on.jsonl) ・ [350無](saku/results/main-mio-350off.jsonl) ・ [350有](saku/results/main-mio-350on.jsonl) |
+| 朔 対 疾風 | 14 | 10 | 0 | 0 | [新規240無](saku/results/main-hayate-new.jsonl) |
+| 朔 対 水面 | 7 | 1 | 0 | 0 | [新規240無](saku/results/main-minamo-new.jsonl) |
+| 朔 対 琥珀 | 8 | 0 | 0 | 0 | [新規240無](saku/results/main-kohaku-new.jsonl) |
 | 響 対 凪 | 21 | 23 | 0 | 0 | [230 新規・無](hibiki/results/final-nagi-new.jsonl) ・ [230 無](hibiki/results/final-nagi-230-off.jsonl) ・ [230 有](hibiki/results/final-nagi-230-on.jsonl) ・ [350 無](hibiki/results/final-nagi-350-off.jsonl) ・ [350 有](hibiki/results/final-nagi-350-on.jsonl) ・ [1000 有](hibiki/results/final-nagi-1000-on.jsonl) |
 | 響 対 伊吹 | 24 | 16 | 0 | 0 | [230 新規・無](hibiki/results/final-ibuki-new.jsonl) ・ [230 無](hibiki/results/final-ibuki-230-off.jsonl) ・ [230 有](hibiki/results/final-ibuki-230-on.jsonl) ・ [350 無](hibiki/results/final-ibuki-350-off.jsonl) ・ [350 有](hibiki/results/final-ibuki-350-on.jsonl) |
 | 響 対 暁 | 25 | 14 | 0 | 1 | [230 新規・無](hibiki/results/final-akatsuki-new.jsonl) ・ [230 無](hibiki/results/final-akatsuki-230-off.jsonl) ・ [230 有](hibiki/results/final-akatsuki-230-on.jsonl) ・ [350 無](hibiki/results/final-akatsuki-350-off.jsonl) ・ [350 有](hibiki/results/final-akatsuki-350-on.jsonl) |
@@ -56,6 +65,8 @@ C++で開発したUSI将棋エンジン8本を収録しています。直接対�
 | 疾風 対 琥珀 | 8 | 0 | 0 | 0 | [300 ms・定跡なし8局](hayate/results/final-kohaku-300ms.jsonl) |
 | 水面 対 琥珀 | 63 | 1 | 0 | 0 | [300 ms・定跡なし48局](minamo/results/300ms-fresh.jsonl) と [1秒・定跡あり16局](minamo/results/1000ms-book.jsonl) |
 
+朔の比較は各1スレッド、置換表64 MiB、通信余裕120 ms。新規124〜135の240 ms定跡なし（水面・琥珀は124〜127）、上位5本と136・137の240 msおよび96・97の350 msで双方定跡あり・なし、凪と響には98・99の850 ms定跡ありを追加しました。時間切れ・反則・千日手は0。伊吹戦で1局が256応答に到達しました。[片側定跡16局](saku/results/README.md)と[調整76局](saku/results/TRIALS.md)は除外しています。
+
 響の比較は各1スレッド、置換表64 MiB、通信余裕110 ms。表の数字は1手のミリ秒数で、「有」「無」は双方の定跡設定です。新規の開始112〜123で各24局、水面と琥珀はうち4組各8局。上位5本とは共通の開始96・97でも230 msと350 msで定跡の有無を切り替え、凪のみ開始98・99の1秒戦を追加しました。全220局で反則と千日手はなく、響の入玉宣言1、暁戦で256応答の手数上限1、伊吹と水面の時間切れが各1局。時間切れを含む2組の[追試](hibiki/results/README.md)は超過なく響の4勝で、順位に加えていません。[調整44局](hibiki/results/TRIALS.md)も除外しています。
 
 澪の比較では双方1スレッド、置換表64 MiB、通信余裕100 ms。上位4本と各40局です。新規12局面は230 ms・定跡なしで先後交替。共通2局面は1手230 msと350 msで定跡の無効・有効を切り替え、各条件4局ずつ指しました。表の「230有」などはその時間と定跡の設定です。追加の水面と琥珀は新規局面のうち4組です。手数上限は開始手順以降256応答の未決着です。凪戦の時間切れを含む組は[低並列で再測定](mio/results/recheck.txt)し、超過なしで澪の2敗でした。追試と[調整戦24局](mio/results/TRIALS.md)は表から除外しました。
@@ -75,10 +86,11 @@ make -j4
 make test
 ```
 
-ShogiHomeなどのUSIエンジン追加画面で、使いたいエンジンの実行ファイルを選びます。8本とも別々に登録できます。
+ShogiHomeなどのUSIエンジン追加画面で、使いたいエンジンの実行ファイルを選びます。9本とも別々に登録できます。
 
 | 表示名 | ルートからの実行ファイル |
 |---|---|
+| Saku 1.0 | `saku/Saku` |
 | Nagi 1.0 | `nagi/Nagi` |
 | Hibiki 1.0 | `hibiki/Hibiki` |
 | Ibuki 1.0 | `ibuki/Ibuki` |
@@ -87,6 +99,8 @@ ShogiHomeなどのUSIエンジン追加画面で、使いたいエンジンの�
 | Hayate 1.0 | `hayate/Hayate` |
 | Minamo 1.0 | `minamo/Minamo` |
 | Kohaku 1.0 | `kohaku/Kohaku` |
+
+Apple Silicon搭載Macでは `make -C saku dist` で `saku/build/Saku-1.0-macOS-arm64.zip` を作成できます。展開した Saku 単体で動作します。[朔の導入](saku/README.md) ・ [学習の再現](saku/tools/README.md)
 
 Apple Silicon搭載Macでは `make -C hibiki dist` で `hibiki/build/Hibiki-1.0-macOS-arm64.zip` を作成できます。展開した Hibiki に定跡と係数を内蔵しています。[響の導入とUSI設定](hibiki/README.md) ・ [学習の再現](hibiki/tools/README.md)
 
