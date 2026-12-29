@@ -3,6 +3,7 @@
 #include <cmath>
 #include <numeric>
 #include <iomanip>
+#include <fstream>
 using namespace mio;
 
 /// 学習用の入力は先手視点の結果を各着手の手番に直して保持する。
@@ -71,7 +72,14 @@ int main(int argc,char** argv){
     test(0,w);
     if(!rounds){
         for(int k=1;k<fields;k++)w[k]=weight[k];
-        test(-1,w);return 0;
+        if(argc==3)test(-1,w);
+        for(int i=3;i<argc;i++){
+            std::ifstream file(argv[i]);
+            char comma;
+            for(auto& x:w)if(!(file>>x>>comma)||comma!=','||std::abs(x)>32767)return 1;
+            test(2-i,w);
+        }
+        return 0;
     }
     std::mt19937 rng(71531);
     std::vector<size_t> chunks((train.size()+11)/12);
