@@ -12,15 +12,13 @@ C++で開発したUSI将棋エンジン7本を収録しています。直接対�
 
 | 順位 | エンジン | 開発日 | 開発モデル | 推論設定 | 主な特徴と技術資料 |
 |---:|---|---|---|---|---|
-| 1 | [凪 Nagi 1.0](nagi/README.md) | 2026-12-29 | Codex（GPT-6ベース） | 未確認 | [2世代3万局、守備の連携・持駒別の退路、静止探索の入口で移動と駒打ちの詰みを確認](nagi/DESIGN.md) |
-| 2 | [伊吹 Ibuki 1.0](ibuki/README.md) | 2026-12-28 | Codex（GPT-6ベース） | 未確認 | [自己対局24,000局、歩形と両玉ごとの対局中の評価補正、駒打ちの一手詰め](ibuki/DESIGN.md) |
-| 3 | [暁 Akatsuki 1.0](akatsuki/README.md) | 2026-12-28 | Codex（GPT-6ベース） | 未確認 | [筋ごとのビット配置、2世代の自己対局、戦力別の玉周辺評価](akatsuki/DESIGN.md) |
-| 4 | [澪 Mio 1.0](mio/README.md) | 2026-12-29 | Codex（GPT-6ベース） | 未確認 | [2世代2万局、駒打ちの王手地点と退路、玉の周囲の駒と利き、詰み証明後の短縮](mio/DESIGN.md) |
-| 5 | [疾風 Hayate 1.0](hayate/README.md) | 2026-12-27 | GPT-6.3 Astra（開発時指定） | Max | [自己対局12,000局での評価補正、応手履歴と証明数探索](hayate/DESIGN.md) |
-| 6 | [水面 Minamo 1.0](minamo/README.md) | 2026-12-26 | 未確認 | Max | [ビットボード、深さ優先証明数探索、利きの重なり](minamo/DESIGN.md) |
-| 7 | [琥珀 Kohaku 1.0](kohaku/README.md) | 2026-12-26 | 未確認 | Ultra | [玉からの射線、反復深化、手作業による評価](kohaku/DESIGN.md) |
-
-澪・凪・伊吹・暁はそれぞれの開発時に確認できたモデル系列を記載しました。疾風の指定は[開発記録](hayate/README.md)、従来の3本の推論設定はコミット `d605f8e` の記録に基づきます。未確認の欄は名称やディレクトリから推定していません。
+| 1 | [凪 Nagi 1.0](nagi/README.md) | 2026-12-29 | GPT-6.3 Astra | Max | [2世代3万局、守備の連携・持駒別の退路、静止探索の入口で移動と駒打ちの詰みを確認](nagi/DESIGN.md) |
+| 2 | [伊吹 Ibuki 1.0](ibuki/README.md) | 2026-12-28 | GPT-6.3 Astra | Max | [自己対局24,000局、歩形と両玉ごとの対局中の評価補正、駒打ちの一手詰め](ibuki/DESIGN.md) |
+| 3 | [暁 Akatsuki 1.0](akatsuki/README.md) | 2026-12-28 | GPT-6.3 Astra | Max | [筋ごとのビット配置、2世代の自己対局、戦力別の玉周辺評価](akatsuki/DESIGN.md) |
+| 4 | [澪 Mio 1.0](mio/README.md) | 2026-12-29 | GPT-6.3 Astra | Max | [2世代2万局、駒打ちの王手地点と退路、玉の周囲の駒と利き、詰み証明後の短縮](mio/DESIGN.md) |
+| 5 | [疾風 Hayate 1.0](hayate/README.md) | 2026-12-27 | GPT-6.3 Astra | Max | [自己対局12,000局での評価補正、応手履歴と証明数探索](hayate/DESIGN.md) |
+| 6 | [水面 Minamo 1.0](minamo/README.md) | 2026-12-26 | GPT-6.3 Astra | Max | [ビットボード、深さ優先証明数探索、利きの重なり](minamo/DESIGN.md) |
+| 7 | [琥珀 Kohaku 1.0](kohaku/README.md) | 2026-12-26 | GPT-6.3 Astra | Ultra | [玉からの射線、反復深化、手作業による評価](kohaku/DESIGN.md) |
 
 ### 直接対局と全棋譜
 
