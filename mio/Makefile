@@ -7,6 +7,10 @@ build/board: tests/board.cpp src/board.hpp | build
 	$(CXX) $(CXXFLAGS) $< -o $@
 build/enumerate-test: tests/enumerate.cpp src/board.hpp | build
 	$(CXX) $(CXXFLAGS) $< -o $@
-test: all
+test: all build/rating
 	build/board
+	build/rating
 	python3 tests/games.py test
+RATING = src/board.hpp src/rating.hpp src/data.inc
+build/rating: tests/rating.cpp $(RATING) | build
+	$(CXX) $(CXXFLAGS) $< -o $@
