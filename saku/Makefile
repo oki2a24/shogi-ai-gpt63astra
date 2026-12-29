@@ -27,3 +27,4 @@ build/fit: tools/fit.cpp $(VALUE) src/board.hpp | build
 	$(CXX) $(CXXFLAGS) $< -o $@
 Saku: src/saku.cpp src/mate.hpp src/openings.inc src/board.hpp $(SEARCH)
 	$(CXX) $(CXXFLAGS) $< -o $@
+build/measure: $(SEARCH)
