@@ -157,14 +157,31 @@ inline Bits blockers(const Pos& p,int c){
 }
 /// 合法手の上限に余裕を持たせた固定配列。
 struct Moves{Move a[640]; int n=0;};
-inline void generate(const Pos& p,Moves& out,bool tactical=false,bool trim=false){
+inline void generate(const Pos& p,Moves& out,bool tactical=false,bool trim=false,Bits given=~Bits(0)){
     int c=p.turn,e=1-c,s=p.king[c];
-    Bits o=occ(p),check=checks(p),pinned=blockers(p,c),mask=full;
+    Bits o=occ(p),check=given==~Bits(0)?checks(p):given,pinned=blockers(p,c),mask=full;
     if(check){
         tactical=false;
         mask=many(check)?0:check|between[s][low(check)];
     }
     Bits us=p.own[c],them=p.own[e],target=full&~us&~bit(p.king[e]);
+    if(tactical){
+        Bits pawns=us&p.types[P]&~pinned;
+        us^=pawns;
+        Bits hits=(c?pawns<<1:pawns>>1)&target;
+        Bits promote=hits&zone[c];
+        hits&=them;
+        if(trim)hits&=~promote;
+        while(promote){
+            int j=pop(promote);
+            out.a[out.n++]=make(j+(c?-1:1),j,true);
+        }
+        hits&=allow[c][P];
+        while(hits){
+            int j=pop(hits);
+            out.a[out.n++]=make(j+(c?-1:1),j);
+        }
+    }
     while(us){
         int i=pop(us),u=p.cell[i],k=u&15;
         Bits dest=attack(u,i,o)&target;

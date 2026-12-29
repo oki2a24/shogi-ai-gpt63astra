@@ -30,3 +30,5 @@ build/proof: tests/proof.cpp src/proof.hpp src/board.hpp | build
 	$(CXX) $(CXXFLAGS) $< -o $@
 Mio: src/main.cpp src/proof.hpp src/routes.inc $(TREE)
 	$(CXX) $(CXXFLAGS) $< -o $@
+build/speed: tests/speed.cpp $(TREE) | build
+	$(CXX) $(CXXFLAGS) $< -o $@

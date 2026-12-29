@@ -210,7 +210,7 @@ inline int search(Engine& e,const Pos& p,int ply,int depth,int alpha,int beta,
     }else a->eval=-inf;
     if(!hashMove&&depth>=6&&!root)--depth;
     auto& list=a->moves;list.n=0;
-    generate(p,list,q,!root);
+    generate(p,list,q,!root,check?checks(p):0);
     if(!list.n)return q&&!check?best:-mate+ply;
     if(root&&!e.restrict.empty()){
         int n=0;

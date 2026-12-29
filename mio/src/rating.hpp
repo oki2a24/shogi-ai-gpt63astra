@@ -14,13 +14,25 @@ struct Trace{int base=0;std::vector<int16_t> list;};
 /// 一重・二重・歩の利きと、王手駒を安全に打てる空きマス。
 struct Control{Bits one[2]{},two[2]{},foot[2]{},safe[2]{};};
 inline int16_t home[81][16][81],away[81][16][81];
+inline uint16_t ringPos[2][81][81];
 inline int place(int k,int s){return 16+k*45+std::min(s/9,8-s/9)*9+s%9;}
 inline int pairId(int k,int s,int j){return k*153+abs(s/9-j/9)*17+8+s%9-j%9;}
 inline void prepare(){
+    for(int c:{0,1})for(int i=0;i<81;i++)for(int j=0;j<81;j++){
+        int d=3*(1+rank(c,i)-rank(c,j))+1+(i/9-j/9)*(j/9<4?1:-1);
+        ringPos[c][j][i]=uint16_t(9600+d*162);
+    }
     for(int j=0;j<81;j++)for(int k=P;k<=D;k++)for(int i=0;i<81;i++){
         int ix=pairId(k,i,j);
         home[j][k][i]=weight[place(k,i)]+weight[750+ix];
         away[j][k][i]=weight[3200+ix];
+        if(k==K)home[j][k][i]+=5*(i%9)-9*(4-abs(i/9-4));
+        else{
+            home[j][k][i]+=worth[k];
+            if(k==P)home[j][k][i]+=4*(6-i%9)+(i%9<=3?17:0);
+            if(k==G||k==S)home[j][k][i]+=std::max(0,4-int(dist[i][j]))*17;
+            if(k>=G||k==S)away[j][k][i]+=std::max(0,5-int(dist[i][j]))*(k>=T?20:10);
+        }
     }
 }
 /// 駒の絶対・相対配置、利きの重複、王手候補と退路を加算する。
@@ -35,13 +47,22 @@ template<bool trace> inline int evaluate(const Pos& p,Trace* t,Control& a){
         };
         Bits us=p.own[c];
         int ours=rel(c,j),theirs=rel(c,z);
+        if constexpr(!trace){
+            Bits pawns=us&p.types[P];
+            us^=pawns;
+            a.one[c]=a.foot[c]=c?pawns<<1:pawns>>1;
+            while(pawns){
+                int s=rel(c,pop(pawns));
+                score+=sign*(home[ours][P][s]+away[theirs][P][s]);
+            }
+        }
         while(us){
             int i=pop(us),u=p.cell[i],k=u&15,s=rel(c,i);
             if constexpr(trace){
                 add(place(k,s));add(750+pairId(k,s,ours));add(3200+pairId(k,s,theirs));
             }else score+=sign*(home[ours][k][s]+away[theirs][k][s]);
             if(k==K){
-                base+=sign*(5*(s%9)-9*(4-abs(s/9-4)));
+                if constexpr(trace)base+=sign*(5*(s%9)-9*(4-abs(s/9-4)));
                 continue;
             }
             int w=worth[k],r=s%9;
@@ -52,10 +73,10 @@ template<bool trace> inline int evaluate(const Pos& p,Trace* t,Control& a){
                 if(k==G||k==S)w+=std::max(0,4-int(dist[i][j]))*17;
                 if(k>=G||k==S)w+=std::max(0,5-int(dist[i][z]))*(k>=T?20:10);
                 int mobility=num(b&~p.own[c]);
-                if(k==B||k==R||k>=H)w+=5*mobility;
+                if(k==B||k==R||k>=H)base+=sign*5*mobility;
                 add(5650+k*18+std::min(17,mobility));
             }
-            base+=sign*w;
+            if constexpr(trace)base+=sign*w;
         }
         for(int k=1;k<=R;k++)if(int n=p.hand[c][k]){
             base+=sign*reserve[k]*n;
@@ -95,10 +116,10 @@ template<bool trace> inline int evaluate(const Pos& p,Trace* t,Control& a){
         while(r){
             int i=pop(r);
             Bits b=bit(i);
-            int offset=3*(1+rank(e,i)-rank(e,z))+1+(i/9-z/9)*(z/9<4?1:-1);
+
             int code=!!(a.one[c]&b)+!!(a.two[c]&b)+3*(!!(a.one[e]&b)+!!(a.two[e]&b));
             int who=(p.own[e]&b)?1+p.cell[i]%16:(p.own[c]&b)?17:0;
-            add(9600+offset*162+who*9+code);
+            add(ringPos[e][z][i]+who*9+code);
         }
         Bits close=0;
         for(int k=P;k<=R;k++)if(p.hand[c][k]){
