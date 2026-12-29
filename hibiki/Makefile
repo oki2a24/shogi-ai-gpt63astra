@@ -28,3 +28,9 @@ Hibiki: src/main.cc src/solve.h $(SEARCH) src/game.h
 	$(CXX) $(CXXFLAGS) $< -o $@
 build/bench: $(SEARCH)
 build/possible: $(SEARCH)
+
+.PHONY: dist
+dist: Hibiki | build
+	test "$$(uname -s)/$$(uname -m)" = Darwin/arm64
+	zip -qXj - Hibiki >build/Hibiki-1.0-macOS-arm64.zip
+	unzip -p build/Hibiki-1.0-macOS-arm64.zip Hibiki | cmp - Hibiki
