@@ -80,5 +80,5 @@ ln -s ../../tests build/retry/tests
 ## その他の検証
 
 - [合法手列総数](tree.txt) ・ [負荷時応答](load.txt) ・ [3種類の時計](clocks.txt) ・ [固定節点速度](bench.txt) ・ [サニタイザ](safe.txt) ・ [横歩取りの履歴依存](history.txt)
-- [詰将棋60問](puzzles.txt) は各165 msで28問の詰みを全応手検算、23問で不詰回答、9問時間切れ。[別試行](refutations.txt) では不詰回答が24問になり、[独立審判](../tests/refutations.py)で各王手に対し連続王手が途切れる応手を確認できたのは10問。残る14問の不詰は未確認。深さや時間の上限を不詰の根拠にしていない。
+- [詰将棋60問](puzzles.txt) は各165 msで28問の詰みを全応手検算、23問で不詰回答、9問時間切れ。[別試行](refutations.txt) では不詰回答が24問になり、[独立審判](../tests/refutations.py)で各王手に対し連続王手が途切れる応手を確認できたのは10問。未確認の14問を固定した[追試](longproof.txt)では26・31・37・41・51番の5問を追加確認した。累計15問確認、9問未確認。saku で [検査](../tests/longproof.py) を `python3 tests/longproof.py` で再現できる。最大5並列で1問6秒まで、行は問題番号、判定、探索した深さの引数、検証できた局面の数。深さや時間の上限を不詰の根拠にしていない。
 - [再ビルド](rebuild.txt) ・ [配布ZIP](zip.sha) ・ [学習データ](data.sha) ・ [再学習](relearn.sha) ・ [設計](../DESIGN.md)

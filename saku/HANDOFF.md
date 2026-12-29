@@ -13,7 +13,7 @@
 
 1. 新規240 ms定跡なしでは凪に16勝8敗、響に11勝13敗。先後とも敗れたのは[凪の132](results/main-nagi-new.jsonl)（相掛かり飛先交換）、[響の124と135](results/main-hibiki-new.jsonl)（相掛かりと向かい飛車）、伊吹128、澪126、疾風127・129・134。凪との850 msも1勝3敗だった。これらは調整用に回し、次回の新規評価は開始138以降を事前に固定する。長い持ち時間でも組数を増やしたい。
 2. [横歩取り117の再現](results/history.txt) では60万節点で初期状態と継続探索の選択が異なる。置換表と履歴を別々に消して分岐を調べる。同時に開始96・97で朔だけ定跡ありの2勝6敗を検討し、同じ条件を繰り返して偏りを測る。
-3. [詰将棋](results/puzzles.txt) の長い問題は未解決が残る。別試行の[不詰回答24問中14問](results/refutations.txt)は再検証が必要。反証木を出力し、循環と合流を独立に検査する。必至の専用証明、GUI実機試験、他OSでの配布も未実施。
+3. [詰将棋](results/puzzles.txt) の長い問題は未解決が残る。別試行の[不詰回答24問](results/refutations.txt)のうち10問を確認し、[6秒の追試](results/longproof.txt)でさらに5問確認した。残る9問は再検証が必要。反証木を出力し、循環と合流を独立に検査する。必至の専用証明、GUI実機試験、他OSでの配布も未実施。
 
 ## 再現
 
@@ -31,13 +31,14 @@ python3 tests/league.py verify
 python3 tests/events.py audit results/main*.jsonl
 python3 tests/events.py compare results/main*.jsonl
 python3 tests/refutations.py
+python3 tests/longproof.py
 ```
 
 バイナリ照合は同一のビルド環境を想定。別環境では実行ファイルの識別値や実時間対局が変わり得る。再対局の出力先は[測定手順](results/README.md)に従って分ける。次の独立実装で流用するのは検証基盤と知見に限る。
 
 ## 今回の変更履歴
 
-この文書と順位更新を含む最後のコミットは `git log -1 -- saku/HANDOFF.md` で確認できる。
+追試のコミットは `git log -1 -- saku/tests/longproof.py` で確認できる。
 
 | ID | 目的 |
 |---|---|
@@ -60,3 +61,4 @@ python3 tests/refutations.py
 | 0014de4 | test: 横歩取りの敗戦分岐で朔の探索履歴の影響を測定 |
 | 0eb5a0e | docs: 朔の設計、2世代の学習と選定理由、再現方法を記録 |
 | eae0ec5 | test: 朔の提出版248局と片側定跡16局を全棋譜とともに保存 |
+| 5862300 | docs: 朔の導入と引き継ぎを追加し全36組の実測から暫定順位を更新 |
