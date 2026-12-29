@@ -5,6 +5,9 @@ build:
 	mkdir -p build
 build/%: tests/%.cc src/game.h | build
 	$(CXX) $(CXXFLAGS) $< -o $@
-test: all
+test: all build/score
 	build/law
+	build/score
 	python3 tests/arena.py test
+EVAL = src/score.h src/coeff.inc
+build/score: $(EVAL)
