@@ -32,3 +32,11 @@ Mio: src/main.cpp src/proof.hpp src/routes.inc $(TREE)
 	$(CXX) $(CXXFLAGS) $< -o $@
 build/speed: tests/speed.cpp $(TREE) | build
 	$(CXX) $(CXXFLAGS) $< -o $@
+
+.PHONY: dist
+dist: Mio | build
+	test "$$(uname -s)-$$(uname -m)" = Darwin-arm64
+	codesign --verify Mio
+	zip -Xj build/Mio-1.0-macOS-arm64.zip Mio
+	unzip -t build/Mio-1.0-macOS-arm64.zip
+	unzip -p build/Mio-1.0-macOS-arm64.zip Mio | cmp - Mio
