@@ -7,10 +7,11 @@ build/board: tests/board.cpp src/board.hpp | build
 	$(CXX) $(CXXFLAGS) $< -o $@
 build/enumerate-test: tests/enumerate.cpp src/board.hpp | build
 	$(CXX) $(CXXFLAGS) $< -o $@
-test: all build/rating build/tree build/generate build/fit
+test: all build/rating build/tree build/generate build/fit build/proof
 	build/board
 	build/rating
 	build/tree
+	build/proof
 	python3 tests/games.py test
 	python3 tests/generator.py
 	python3 tests/fit.py
@@ -23,4 +24,6 @@ build/tree: tests/tree.cpp $(TREE) | build
 build/generate: tools/generate.cpp $(TREE) | build
 	$(CXX) $(CXXFLAGS) $< -o $@
 build/fit: tools/fit.cpp $(RATING) | build
+	$(CXX) $(CXXFLAGS) $< -o $@
+build/proof: tests/proof.cpp src/proof.hpp src/board.hpp | build
 	$(CXX) $(CXXFLAGS) $< -o $@
