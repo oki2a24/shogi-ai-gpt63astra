@@ -1,0 +1,45 @@
+/Library/Developer/CommandLineTools/usr/bin/make -C kohaku test
+mate: OK
+time: OK
+USI: OK
+/Library/Developer/CommandLineTools/usr/bin/make -C minamo test
+Ran 25 tests in 3.395s
+OK
+/Library/Developer/CommandLineTools/usr/bin/make -C hayate test
+Ran 9 tests in 1.033s
+OK
+Ran 1 test in 0.293s
+OK
+/Library/Developer/CommandLineTools/usr/bin/make -C akatsuki test
+Ran 9 tests in 1.261s
+OK
+Ran 1 test in 0.019s
+OK
+/Library/Developer/CommandLineTools/usr/bin/make -C ibuki test
+Ran 10 tests in 1.389s
+OK
+Ran 1 test in 0.023s
+OK
+/Library/Developer/CommandLineTools/usr/bin/make -C nagi test
+Ran 10 tests in 1.347s
+OK
+Ran 1 test in 0.017s
+OK
+/Library/Developer/CommandLineTools/usr/bin/make -C mio test
+Ran 11 tests in 1.561s
+OK
+/Library/Developer/CommandLineTools/usr/bin/make -C hibiki test
+Ran 11 tests in 1.624s
+OK
+/Library/Developer/CommandLineTools/usr/bin/make -C saku test
+Ran 11 tests in 1.313s
+OK
+Saku: OK
+../nagi/Nagi: OK
+../hibiki/Hibiki: OK
+../ibuki/Ibuki: OK
+../akatsuki/Akatsuki: OK
+../mio/Mio: OK
+../hayate/Hayate: OK
+../minamo/Minamo: OK
+../kohaku/Kohaku: OK
