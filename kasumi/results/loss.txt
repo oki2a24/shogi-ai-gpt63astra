@@ -1,0 +1,7 @@
+3280 269440
+base 0.744924
+build/first.weights 0.606156
+build/second.weights 0.581853
+build/third.weights 0.577563
+build/scaled.weights 0.618532
+build/mix.weights 0.588358

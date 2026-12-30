@@ -1,0 +1,83 @@
+--- src/search.hpp
++++ src/search.hpp
+@@ -69,46 +68,0 @@
+-// 一点の取り合いを、射線を開けながら最も安い駒から順に試算する。
+-int recapture(Board& p,int x,int side,int stake,int remaining){
+-    int cheapest=40000,origin=0,bonus=0;
+-    for(int i=0;i<10;i++){
+-        int d=dirs[i]*side,y=x-d;
+-        if(i<8)while(!p.b[y])y-=d;
+-        int t=p.b[y]*side;
+-        if(t<=0||t==wall||!reach[t][i]||(y!=x-d&&reach[t][i]==1))continue;
+-        int cost=t==8?30000:gain(t);
+-        if(cost<cheapest){
+-            origin=y;cheapest=cost;
+-            bonus=t<8&&t!=5&&(relative(x,side)<=3||relative(y,side)<=3)?price[t+8]-price[t]:0;
+-        }
+-    }
+-    if(!origin)return 0;
+-    if(!remaining)return stake+bonus;
+-    p.b[origin]=0;
+-    return max(0,stake+bonus-recapture(p,x,-side,cheapest+bonus,remaining-1));
+-}
+-bool losing(const Board& p,int a,int x,int t,int victim,int bonus){
+-    Board q=p;
+-    q.b[a]=0;
+-    return gain(victim)+bonus<recapture(q,x,-p.s,gain(t)+bonus,6);
+-}
+-// 玉に向かう直線を逆にたどり、合駒または王手駒を取れる地点を記す。
+-void interpose(const Board& p,bool* squares){
+-    int x=p.king[p.s<0];
+-    for(int i=0;i<10;i++){
+-        int d=dirs[i]*p.s,y=x+d;
+-        if(i<8)while(!p.b[y])y+=d;
+-        int v=p.b[y];
+-        if(v==wall||v*p.s>=0||!reach[abs(v)][i]||(y!=x+d&&reach[abs(v)][i]==1))continue;
+-        for(int z=x+d;z!=y+d;z+=d)squares[z]=true;
+-    }
+-}
+-// 固定評価だけを保存し、履歴に依存する補正は毎回加える。
+-Key cacheKeys[131072];
+-int cacheValues[131072];
+-int estimate(const Board& p){
+-    int i=p.key&131071;
+-    if(cacheKeys[i]!=p.key){
+-        cacheKeys[i]=p.key;
+-        cacheValues[i]=evaluate(p);
+-    }
+-    return cacheValues[i];
+-}
+@@ -129 +83 @@
+-    if(!hit&&d==0&&!danger&&finishDrop(p))return mate-ply-1;
++    if(d==0&&!danger&&finishDrop(p))return mate-ply-1;
+@@ -133 +87 @@
+-    int staticScore=danger?-none:estimate(p)+bias/16,orig=lo;
++    int staticScore=danger?-none:evaluate(p)+bias/16,orig=lo;
+@@ -140 +93,0 @@
+-        if(d<=3&&staticScore+190*d<lo)return search(p,0,lo,hi,ply,prev,false);
+@@ -151,2 +103,0 @@
+-    bool blocks[143]{};
+-    if(danger)interpose(p,blocks);
+@@ -171 +121,0 @@
+-        if(danger&&t!=8&&!blocks[x])return false;
+@@ -180,3 +130,3 @@
+-            if(t!=8&&gain(victim)<gain(t)&&losing(p,a,x,t,victim,m&promote?price[t+8]-price[t]:0)){
+-                if(quiet)return false;
+-                order-=130000;
++            if(!(m&promote)&&gain(victim)<gain(t)&&attacked(p,x,-p.s)){
++                if(quiet&&gain(victim)+150<gain(t)&&!attacked(p,x,p.s))return false;
++                order-=107000;
+@@ -190,5 +139,0 @@
+-    // 平凡な手の後半を選択ソートせず、王手候補と高順位手だけを先に処理する。
+-    int front=size;
+-    if(!danger&&ply&&d>0&&d<=5){
+-        front=partition(moves,moves+size,[](Choice c){return c.order>=14000;})-moves;
+-    }
+@@ -199 +144 @@
+-        for(int j=i+1;j<(i<front?front:(tried<4+d*d?size:i+1));j++)if(moves[j].order>moves[top].order)top=j;
++        for(int j=i+1;j<size;j++)if(moves[j].order>moves[top].order)top=j;
+@@ -221,2 +166,2 @@
+-            if(!danger&&!forcing&&d>=2&&tried>=2)
+-                reduction=min(d-1,1+(tried>=6)+(tried>=15)+(d>=6)+(!pv)-(moves[i].order>6000));
++            if(!danger&&!forcing&&(plain||moves[i].order<0)&&d>=2&&tried>=2)
++                reduction=min(d-1,1+(tried>=6)+(tried>=15)+(d>=7)+(!pv)-(moves[i].order>6000));

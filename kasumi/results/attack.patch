@@ -1,0 +1,47 @@
+--- src/search.hpp
++++ src/search.hpp
+@@ -53,0 +54,9 @@
++void interpose(const Board& p,bool* squares);
++bool hasReply(const Board& q){
++    bool blocks[143]{};
++    interpose(q,blocks);
++    return generate(q,false,[&](int r){
++        if(!blocks[to(r)]&&from(r)!=q.king[q.s<0])return false;
++        return valid(play(q,r),r);
++    });
++}
+@@ -64 +73 @@
+-            if(!generate(q,false,[&](int r){return valid(play(q,r),r);}))return m;
++            if(!hasReply(q))return m;
+@@ -113,0 +123,15 @@
++}
++// 逃走地点が少ない場合に限定し、接触王手による詰みも調べる。
++bool contactMate(const Board& p){
++    int k=p.king[p.s>0],s=p.s;
++    if(!k)return false;
++    int exits=0;
++    for(int i=0;i<8;i++){
++        int x=k+dirs[i];
++        if(p.b[x]!=wall&&s*p.b[x]>=0&&!attacked(p,x,s)&&++exits>1)return false;
++    }
++    return generate(p,false,[&](int m){
++        if(from(m)<8||distanceTo(to(m),k)!=1)return false;
++        Board q=play(p,m);
++        return check(q)&&valid(q,m)&&!hasReply(q);
++    });
+@@ -129 +153 @@
+-    if(!hit&&d==0&&!danger&&finishDrop(p))return mate-ply-1;
++    if(!hit&&d==0&&!danger&&(finishDrop(p)||(pv&&contactMate(p))))return mate-ply-1;
+@@ -140 +164 @@
+-        if(d<=3&&staticScore+190*d<lo)return search(p,0,lo,hi,ply,prev,false);
++        if(d<=2&&staticScore+185*d<lo)return search(p,0,lo,hi,ply,prev,false);
+@@ -216 +240,2 @@
+-        int depth=d-1+(forcing&&d>0&&ply<6&&moves[i].order>=0);
++        int depth=d-1+(forcing&&d>0&&ply<9&&moves[i].order>=0);
++        if(danger&&d>0&&size==1&&ply<8&&!forcing)depth++;
+@@ -221 +246 @@
+-            if(!danger&&!forcing&&d>=2&&tried>=2)
++            if(!danger&&!forcing&&d>=2&&tried>=2&&(!pv||plain||moves[i].order<0))
+@@ -268 +293 @@
+-            int window=d>=5?65:none;
++            int window=d>=5?90:none;

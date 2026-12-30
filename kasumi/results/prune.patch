@@ -1,0 +1,134 @@
+--- src/search.hpp
++++ src/search.hpp
+@@ -25,5 +24,0 @@
+-// 直前の駒種と到着点から、次の駒種と到着点の優先度を引く。
+-constexpr int stride=16*143;
+-int16_t response[stride][stride],correction[2][16384];
+-int recent[110];
+-int code(int t,int x){return t*143+x;}
+@@ -39,2 +33,0 @@
+-    for(auto& row:response)fill_n(row,stride,0);
+-    for(auto& row:correction)fill_n(row,16384,0);
+@@ -69,46 +61,0 @@
+-// 一点の取り合いを、射線を開けながら最も安い駒から順に試算する。
+-int recapture(Board& p,int x,int side,int stake,int remaining){
+-    int cheapest=40000,origin=0,bonus=0;
+-    for(int i=0;i<10;i++){
+-        int d=dirs[i]*side,y=x-d;
+-        if(i<8)while(!p.b[y])y-=d;
+-        int t=p.b[y]*side;
+-        if(t<=0||t==wall||!reach[t][i]||(y!=x-d&&reach[t][i]==1))continue;
+-        int cost=t==8?30000:gain(t);
+-        if(cost<cheapest){
+-            origin=y;cheapest=cost;
+-            bonus=t<8&&t!=5&&(relative(x,side)<=3||relative(y,side)<=3)?price[t+8]-price[t]:0;
+-        }
+-    }
+-    if(!origin)return 0;
+-    if(!remaining)return stake+bonus;
+-    p.b[origin]=0;
+-    return max(0,stake+bonus-recapture(p,x,-side,cheapest+bonus,remaining-1));
+-}
+-bool losing(const Board& p,int a,int x,int t,int victim,int bonus){
+-    Board q=p;
+-    q.b[a]=0;
+-    return gain(victim)+bonus<recapture(q,x,-p.s,gain(t)+bonus,6);
+-}
+-// 玉に向かう直線を逆にたどり、合駒または王手駒を取れる地点を記す。
+-void interpose(const Board& p,bool* squares){
+-    int x=p.king[p.s<0];
+-    for(int i=0;i<10;i++){
+-        int d=dirs[i]*p.s,y=x+d;
+-        if(i<8)while(!p.b[y])y+=d;
+-        int v=p.b[y];
+-        if(v==wall||v*p.s>=0||!reach[abs(v)][i]||(y!=x+d&&reach[abs(v)][i]==1))continue;
+-        for(int z=x+d;z!=y+d;z+=d)squares[z]=true;
+-    }
+-}
+-// 固定評価だけを保存し、履歴に依存する補正は毎回加える。
+-Key cacheKeys[131072];
+-int cacheValues[131072];
+-int estimate(const Board& p){
+-    int i=p.key&131071;
+-    if(cacheKeys[i]!=p.key){
+-        cacheKeys[i]=p.key;
+-        cacheValues[i]=evaluate(p);
+-    }
+-    return cacheValues[i];
+-}
+@@ -129,5 +76,2 @@
+-    if(!hit&&d==0&&!danger&&finishDrop(p))return mate-ply-1;
+-    int ctx=prev?code(abs(p.b[to(prev)]),to(prev)):0;
+-    recent[ply]=ctx;
+-    int16_t& bias=correction[p.s<0][(p.king[0]*137+p.king[1]+ctx*59)&16383];
+-    int staticScore=danger?-none:estimate(p)+bias/16,orig=lo;
++    if(d==0&&!danger&&finishDrop(p))return mate-ply-1;
++    int staticScore=danger?-none:evaluate(p),orig=lo;
+@@ -140 +83,0 @@
+-        if(d<=3&&staticScore+190*d<lo)return search(p,0,lo,hi,ply,prev,false);
+@@ -151,15 +93,0 @@
+-    bool blocks[143]{};
+-    if(danger)interpose(p,blocks);
+-    int threats[143]{};
+-    int k=p.king[p.s>0];
+-    if(!quiet&&k){
+-        for(int i=0;i<10;i++){
+-            int step=dirs[i]*p.s,y=k;
+-            for(int r=1;r<=8;r++){
+-                y-=step;
+-                if(p.b[y]==wall)break;
+-                for(int t=1;t<16;t++)if(reach[t][i]>=r)threats[y]|=1<<t;
+-                if(p.b[y]||i>=8)break;
+-            }
+-        }
+-    }
+@@ -171,4 +99 @@
+-        if(danger&&t!=8&&!blocks[x])return false;
+-        int next=code(t,x);
+-        int order=hist[p.s<0][a][x]+response[ctx][next]+(ply?response[recent[ply-1]][next]:0);
+-        bool direct=threats[x]&(1<<(t+(m&promote?8:0)));
++        int order=hist[p.s<0][a][x];
+@@ -180,3 +105,3 @@
+-            if(t!=8&&gain(victim)<gain(t)&&losing(p,a,x,t,victim,m&promote?price[t+8]-price[t]:0)){
+-                if(quiet)return false;
+-                order-=130000;
++            if(!(m&promote)&&gain(victim)<gain(t)&&attacked(p,x,-p.s)){
++                if(quiet&&gain(victim)+150<gain(t)&&!attacked(p,x,p.s))return false;
++                order-=107000;
+@@ -184,2 +109 @@
+-        }else if(direct)order+=18000;
+-        else if(m==killers[ply])order+=26000;
++        }else if(m==killers[ply])order+=26000;
+@@ -190,5 +113,0 @@
+-    // 平凡な手の後半を選択ソートせず、王手候補と高順位手だけを先に処理する。
+-    int front=size;
+-    if(!danger&&ply&&d>0&&d<=5){
+-        front=partition(moves,moves+size,[](Choice c){return c.order>=14000;})-moves;
+-    }
+@@ -199 +118 @@
+-        for(int j=i+1;j<(i<front?front:(tried<4+d*d?size:i+1));j++)if(moves[j].order>moves[top].order)top=j;
++        for(int j=i+1;j<size;j++)if(moves[j].order>moves[top].order)top=j;
+@@ -204,4 +122,0 @@
+-        if(tried&&!danger&&plain&&ply&&d<=5&&value>-27000&&
+-            tried>=(pv?5:2)+d*d/(pv?1:2)&&!(threats[x]&(1<<(from(m)<8?from(m):abs(p.b[from(m)]))))&&
+-            (from(m)<8||(k&&fileOf(k)!=fileOf(from(m))&&row(k)!=row(from(m))&&
+-             abs(fileOf(k)-fileOf(from(m)))!=abs(row(k)-row(from(m))))))continue;
+@@ -221,2 +136,2 @@
+-            if(!danger&&!forcing&&d>=2&&tried>=2)
+-                reduction=min(d-1,1+(tried>=6)+(tried>=15)+(d>=6)+(!pv)-(moves[i].order>6000));
++            if(!danger&&!forcing&&(plain||moves[i].order<0)&&d>=2&&tried>=2)
++                reduction=min(d-1,1+(tried>=6)+(tried>=15)+(d>=7)+(!pv)-(moves[i].order>6000));
+@@ -239,7 +154 @@
+-                    int delta=j==i?bonus:-bonus/2;
+-                    h+=delta-h*bonus/16000;
+-                    int token=code(from(w)<8?from(w):abs(p.b[from(w)]),to(w));
+-                    for(int z=max(0,ply-1);z<=ply;z++){
+-                        auto& c=response[recent[z]][token];
+-                        c+=delta-c*bonus/12000;
+-                    }
++                    h+=(j==i?bonus:-bonus/2)-h*bonus/16000;
+@@ -252,4 +160,0 @@
+-    if(!danger&&d>0&&abs(value)<20000&&(!chosen||(!p.b[to(chosen)]&&!(chosen&promote)))&&
+-        (value>orig||value<staticScore)&&(value<hi||value>staticScore)){
+-        bias=clamp(int(bias)+clamp(value-staticScore,-220,220)*min(d,8)/4,-2400,2400);
+-    }

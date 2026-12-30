@@ -1,0 +1,13 @@
+base: OK
+firstAI: OK
+prune: OK
+history: OK
+speed: OK
+see: OK
+second: OK
+contextAI: OK
+scaledAI: OK
+attack: OK
+thirdAI: OK
+eff: OK
+mixAI: OK

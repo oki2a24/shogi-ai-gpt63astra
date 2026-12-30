@@ -1,0 +1,27 @@
+--- src/search.hpp
++++ src/search.hpp
+@@ -136 +136,4 @@
+-        if(staticScore>=hi)return staticScore;
++        if(staticScore>=hi){
++            if(!hit)entry={p.key,0,int16_t(staticScore),0,2};
++            return staticScore;
++        }
+@@ -141,2 +144,2 @@
+-        if(d<=7&&staticScore>=hi+85*d)return staticScore;
+-        if(canPass&&d>=3&&staticScore>=hi){
++        if(d<=7&&staticScore>=hi+70*d)return staticScore;
++        if(canPass&&d>=3&&staticScore>=hi-30){
+@@ -145 +148 @@
+-            int v=-search(q,d-3-d/4,-hi,1-hi,ply+1,0,false);
++            int v=-search(q,d-4-d/4,-hi,1-hi,ply+1,0,false);
+@@ -190,0 +194 @@
++    if(!first&&d>=5&&ply&&!danger)d--;
+@@ -214 +218 @@
+-            if(!plain&&moves[i].order<0&&d<=2&&!pv)continue;
++            if(!plain&&moves[i].order<0&&d<=4&&!pv)continue;
+@@ -222 +226 @@
+-                reduction=min(d-1,1+(tried>=6)+(tried>=15)+(d>=6)+(!pv)-(moves[i].order>6000));
++                reduction=min(d-1,1+(tried>=5)+(tried>=12)+(d>=5)+(!pv)-(moves[i].order>4000));
+@@ -268 +272 @@
+-            int window=d>=5?65:none;
++            int window=d>=5?95:none;

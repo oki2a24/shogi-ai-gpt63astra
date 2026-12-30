@@ -1,0 +1,8 @@
+-1 info depth 11 time 14 nodes 20388 nps 1456285 score cp 1 pv 7g7f 3a3b 7i7h 1c1d 8h6f 2b1c 3i4h 7a6b 3g3f 5a4b 2i3g
+0 info depth 13 time 37 nodes 47547 nps 1285054 score cp 44 pv 8e8f 8g8f 8b8f 2e2d 2c2d P*8g 8f8e 8i9g 8e7e 4i5h 1c1d 7g7f 7e7f
+12 info depth 11 time 48 nodes 50463 nps 1051312 score cp 136 pv 3a2b P*8g B*6e B*2d 2b3c 2d3c+ 4b3c 7d7c+ 7b7c 8g8f 6e4g+
+24 info depth 10 time 61 nodes 69320 nps 1136393 score cp 233 pv B*5e 4i3i 2h2f+ P*2d 2c2d R*1f 2f1f 3h1f 5e9i+ P*2b
+36 info depth 9 time 74 nodes 71721 nps 969202 score cp 1041 pv 3e3i 6h7h 7c8e P*3c 8e7g+ 8i7g 3i2h R*6h 2h2g
+48 info depth 8 time 63 nodes 84085 nps 1334682 score cp 1531 pv 7c6e P*3d 2c3d 4i1f 4h5g 6h7h 3i3e+ 5h4i
+60 info depth 9 time 36 nodes 38792 nps 1077555 score cp 1342 pv 7g7h+ 8h7h 4h4i+ 5h4i P*7g 8i7g S*6h 6i6h 5g6h
+72 info depth 8 time 14 nodes 16774 nps 1198142 score cp 3875 pv B*8h 7i8i 8h7g+ S*5a 6a5a S*3a 3b3a N*5d

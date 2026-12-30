@@ -1,0 +1,25 @@
+--- src/eval.hpp
++++ src/eval.hpp
+@@ -4 +4 @@
+-constexpr int features=8192;
++constexpr int features=12288;
+@@ -41 +41,6 @@
+-                if(p.b[y])break;
++                if(p.b[y]){
++                    int target=abs(p.b[y]);
++                    int friendSide=p.b[y]*s>0;
++                    add(s,8200+friendSide*256+t*16+target);
++                    break;
++                }
+@@ -58,0 +64,4 @@
++        int own=distanceTo(x,p.king[s<0]),enemy=distanceTo(x,p.king[s>0]);
++        int kind=(a>0)*2+(b>0);
++        add(s,8800+min(own,5)*64+t*4+kind);
++        add(s,9200+min(enemy,5)*64+t*4+kind);
+@@ -82,0 +92,6 @@
++        int hand=0;
++        for(int t=2;t<=7;t++)if(p.h[s>0][t]){
++            hand++;
++            add(s,9700+t*144+min(pressure,15)*9+escapes);
++        }
++        add(s,10900+hand*144+min(pressure,15)*9+escapes);
