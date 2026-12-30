@@ -10,6 +10,7 @@ all:
 	$(MAKE) -C hibiki
 	$(MAKE) -C saku
 	$(MAKE) -C toki
+	$(MAKE) -C kasumi
 
 test:
 	$(MAKE) -C kohaku test
@@ -22,3 +23,4 @@ test:
 	$(MAKE) -C hibiki test
 	$(MAKE) -C saku test
 	$(MAKE) -C toki test
+	$(MAKE) -C kasumi test

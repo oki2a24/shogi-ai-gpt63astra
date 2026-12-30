@@ -12,6 +12,7 @@ test: Kasumi build/rules build/search build/equality
 	./build/equality > build/equality.txt
 	python3 tests/usi.py
 	python3 tests/gui.py
+	python3 tests/league.py
 build/search: tests/search.cpp src/search.hpp src/board.hpp src/eval.hpp
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) $< -o $@
@@ -29,3 +30,12 @@ learn-test: build/games build/fit
 build/equality: tests/equality.cpp src/eval.hpp src/board.hpp
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) $< -o $@
+build/perft: tests/perft.cpp src/board.hpp
+	mkdir -p build
+	$(CXX) $(CXXFLAGS) $< -o $@
+dist: Kasumi
+	mkdir -p build
+	cp Kasumi build/Kasumi
+	touch -t 202612300000 build/Kasumi
+	cd build && zip -X -q -j Kasumi-1.0-macOS-arm64.zip Kasumi
+	unzip -p build/Kasumi-1.0-macOS-arm64.zip Kasumi | cmp - Kasumi
