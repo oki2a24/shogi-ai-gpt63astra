@@ -1,14 +1,15 @@
 .PHONY: all test learn-test dist
 all: Kasumi
-Kasumi: src/main.cpp src/search.hpp src/board.hpp src/eval.hpp
-	$(CXX) $(CXXFLAGS) $< -o $@
+Kasumi: src/main.cpp src/search.hpp src/board.hpp src/eval.hpp src/first.inc
+	$(CXX) $(CXXFLAGS) -DKASUMI_MODEL='"first.inc"' $< -o $@
 CXXFLAGS = -std=c++17 -O3 -Wall -Wextra -pthread
 build/rules: tests/rules.cpp src/board.hpp
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) $< -o $@
-test: Kasumi build/rules build/search
+test: Kasumi build/rules build/search build/equality
 	./build/rules
 	./build/search
+	./build/equality > build/equality.txt
 	python3 tests/usi.py
 build/search: tests/search.cpp src/search.hpp src/board.hpp src/eval.hpp
 	mkdir -p build
@@ -24,3 +25,6 @@ learn-test: build/games build/fit
 	build/games 0 60 160 | cmp - build/sample
 	build/fit 2 < build/sample > build/probe
 	test $$(wc -w < build/probe) -eq 8192
+build/equality: tests/equality.cpp src/eval.hpp src/board.hpp
+	mkdir -p build
+	$(CXX) $(CXXFLAGS) $< -o $@

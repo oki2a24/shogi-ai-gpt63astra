@@ -1,0 +1,8 @@
+-1 info depth 12 time 58 nodes 42638 nps 735137 score cp 45 pv 5i6h
+0 info depth 11 time 43 nodes 32375 nps 752906 score cp -46 pv 1c1d
+12 info depth 9 time 226 nodes 81409 nps 360216 score cp 133 pv 3a2b
+24 info depth 8 time 195 nodes 74586 nps 382492 score cp 277 pv B*5e
+36 info depth 8 time 258 nodes 71910 nps 278720 score cp 1226 pv 3e3i
+48 info depth 6 time 113 nodes 41480 nps 367079 score cp 1495 pv 4h4i+
+60 info depth 7 time 107 nodes 52193 nps 487785 score cp 1707 pv 7g7h+
+72 info depth 6 time 193 nodes 58668 nps 303979 score cp 29991 pv B*8h

@@ -20,9 +20,11 @@ int evaluate(const Board& p,vector<int>* list=nullptr){
         else score+=s*weights[id];
     };
     int8_t control[2][143]{};
+    int occupied[81],count=0;
     for(int x=23;x<=119;x++){
         int v=p.b[x];
         if(!v||v==wall)continue;
+        occupied[count++]=x;
         int t=abs(v),s=v>0?1:-1,r=relative(x,s);
         int own=p.king[s<0],enemy=p.king[s>0],mob=0;
         add(s,t);
@@ -50,6 +52,13 @@ int evaluate(const Board& p,vector<int>* list=nullptr){
         }
         score+=s*value;
     }
+    for(int i=0;i<count;i++){
+        int x=occupied[i],v=p.b[x],s=v>0?1:-1,t=abs(v);
+        int a=control[s<0][x],b=control[s>0][x];
+        add(s,6400+t*16+min(3,a)*4+min(3,b));
+        if(a)score+=s*7;
+        if(b&&!a)score-=s*(10+price[t]/16);
+    }
     for(int s:{1,-1}){
         int k=p.king[s<0],pressure=0,escapes=0;
         for(int t=1;t<8;t++){
@@ -57,17 +66,12 @@ int evaluate(const Board& p,vector<int>* list=nullptr){
             score+=s*n*(price[t]+(t==1?22:42));
             for(int i=0;i<n;i++)add(s,6200+t*20+i);
         }
-        for(int x=23;x<=119;x++){
-            if(p.b[x]==wall)continue;
+        if(k)for(int dr=-2;dr<=2;dr++)for(int df=-2;df<=2;df++){
+            int x=k+dr*11+df;
+            if(unsigned(fileOf(k)+df-1)>=9||unsigned(row(k)+dr-1)>=9)continue;
             int a=control[s<0][x],b=control[s>0][x],t=p.b[x]*s;
-            if(t>0){
-                add(s,6400+t*16+min(3,a)*4+min(3,b));
-                if(a)score+=s*7;
-                if(b&&!a)score-=s*(10+price[t]/16);
-            }
-            if(!k||distanceTo(k,x)>2)continue;
-            int z=distanceTo(k,x);
-            add(s,6700+((row(x)-row(k))*s+2)*48+abs(fileOf(x)-fileOf(k))*16+min(a,3)*4+min(b,3));
+            int z=max(abs(dr),abs(df));
+            add(s,6700+(dr*s+2)*48+abs(df)*16+min(a,3)*4+min(b,3));
             if(z==1){
                 if(!b&&t<=0)escapes++;
                 if(b)pressure+=b+(b>=a);
