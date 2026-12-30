@@ -12,6 +12,7 @@ test: all build/value build/search build/self build/fit
 	python3 tests/corpus.py
 	python3 tests/fit.py
 	python3 tests/contest.py test
+	python3 tests/league.py test
 	python3 tests/usi_toki.py
 
 VALUE = src/value.h src/learned.inc
