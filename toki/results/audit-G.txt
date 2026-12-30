@@ -1,0 +1,1 @@
+results/tune-G.jsonl {"ms": 225, "overhead": 115, "book": false, "games": 16, "starts": 8, "by_side": [[3, 4, 1], [2, 6, 0]], "total": [5, 10, 1], "reasons": {"no_moves": 15, "limit": 1}, "responses": [968, 966], "max_ms": [189.971, 208.205]}

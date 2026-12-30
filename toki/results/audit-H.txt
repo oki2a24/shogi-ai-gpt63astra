@@ -1,0 +1,1 @@
+results/tune-H.jsonl {"ms": 225, "overhead": 115, "book": false, "games": 16, "starts": 8, "by_side": [[3, 5, 0], [5, 3, 0]], "total": [8, 8, 0], "reasons": {"no_moves": 15, "time": 1}, "responses": [920, 920], "max_ms": [212.455, 238.491]}

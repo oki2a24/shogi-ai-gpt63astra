@@ -1,0 +1,2 @@
+02637516587453d819297b4282897d13abfe7ea0d075037f7d49ec48e952762b  build/TokiG
+d9b612396d3363a816ba9adbe7857aab34f9e33ad0bcbbcf6e89ccba3d35fa3e  /Users/oki2a24/shogi-ai-gpt63astra/saku/Saku
