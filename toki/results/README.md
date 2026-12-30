@@ -53,3 +53,28 @@ ln -s ../../tests build/retry/tests
 ```
 
 [自己対局と学習](../tools/README.md) ・ [6手までの全数](tree.txt) ・ [提出ZIPの照合値](zip.sha)
+
+## 単体検証と再測定
+
+- [過去の朔の新規160局](past.txt)を使い、鴇の22,055局面、1,704,297合法手を照合した。提出版とは別の検査。下の再測定は toki で行う。
+- [詰将棋60問](puzzles.txt)は各165 ms。28問の詰みについて333応手を別実装で検算し、最長13手。不詰回答22、時間切れ10。別試行の[不詰検査](refute.txt)では1問1.5秒で13問確認し、未確認の9問だけ[12秒の再検査](deeper.txt)を行い4問追加で確認した。計17問確認、6・21・38・39・46番の5問は未確認。時間と深さの制限は不詰の根拠にしていない。
+- [外部時計](clocks.txt)は秒読み147応答、加算105応答、切れ負け145応答。最小余裕は順に35.551、533.186、297.791 ms。[7並列負荷](load.txt)で140 msを448回、最長88.470 ms、stopは最大1.300 ms（切り上げ）。超過なし。
+- [提出版の速度](bench.txt)は8局面、各40万節点、3回の実時間中央値で毎秒1,457,302節点、深さ9〜16。主変化は独立に再生。比較対局終了後に実施した。[サニタイザ](safe.txt) は規則、評価、探索、固定局面4題を検査。[再ビルド](rebuild.txt)は f09cf86 の git archive を別作業先でビルド・テストし、10本と配布ZIPのハッシュが一致した。
+
+```sh
+python3 tests/contest.py compare ../saku/results/main-*-new.jsonl
+python3 ../minamo/tests/endgames.py ./Toki --ms 165
+python3 tests/refute.py
+python3 tests/deeper.py
+ENGINE="$PWD/Toki" python3 ../hayate/tests/clocks.py
+ENGINE="$PWD/Toki" python3 ../akatsuki/tests/load.py
+make build/measure
+python3 ../ibuki/tests/bench.py 400000 build/measure
+for unit in spec search value measure; do
+  c++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc -pthread tests/$unit.cpp -o build/check-$unit
+done
+build/check-spec && build/check-search && build/check-value
+head -4 tests/starts.txt | build/check-measure 50000
+```
+
+[不詰回答を抽出する試験](../tests/refute.py)は実行ごとに回答が変わり得る。[長時間の再検査](../tests/deeper.py)は保存済みの初回結果を使い、対象を固定した。

@@ -1,0 +1,54 @@
+/Library/Developer/CommandLineTools/usr/bin/make -C kohaku test
+/Library/Developer/CommandLineTools/usr/bin/make -C minamo test
+Ran 25 tests in 4.015s
+OK
+/Library/Developer/CommandLineTools/usr/bin/make -C hayate test
+Ran 9 tests in 1.626s
+OK
+Ran 1 test in 0.287s
+OK
+/Library/Developer/CommandLineTools/usr/bin/make -C akatsuki test
+Ran 9 tests in 1.274s
+OK
+Ran 1 test in 0.020s
+OK
+/Library/Developer/CommandLineTools/usr/bin/make -C ibuki test
+Ran 10 tests in 1.392s
+OK
+Ran 1 test in 0.021s
+OK
+/Library/Developer/CommandLineTools/usr/bin/make -C nagi test
+Ran 10 tests in 1.168s
+OK
+Ran 1 test in 0.016s
+OK
+/Library/Developer/CommandLineTools/usr/bin/make -C mio test
+Ran 11 tests in 1.249s
+OK
+/Library/Developer/CommandLineTools/usr/bin/make -C hibiki test
+Ran 11 tests in 1.310s
+OK
+/Library/Developer/CommandLineTools/usr/bin/make -C saku test
+Ran 11 tests in 1.394s
+OK
+/Library/Developer/CommandLineTools/usr/bin/make -C toki test
+Ran 10 tests in 1.903s
+OK
+test "$(uname -s)-$(uname -m)" = Darwin-arm64
+mkdir -p build/pack
+cp Toki build/pack/Toki
+chmod 755 build/pack/Toki
+TZ=UTC touch -t 202612300000.00 build/pack/Toki
+TZ=UTC zip -qXj - build/pack/Toki >build/Toki-1.0-macOS-arm64.zip
+unzip -p build/Toki-1.0-macOS-arm64.zip Toki | cmp Toki -
+Toki: OK
+../saku/Saku: OK
+../nagi/Nagi: OK
+../hibiki/Hibiki: OK
+../ibuki/Ibuki: OK
+../akatsuki/Akatsuki: OK
+../mio/Mio: OK
+../hayate/Hayate: OK
+../minamo/Minamo: OK
+../kohaku/Kohaku: OK
+build/Toki-1.0-macOS-arm64.zip: OK
