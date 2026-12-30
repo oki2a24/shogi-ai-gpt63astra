@@ -1,13 +1,31 @@
 #include "search.hpp"
 #include <thread>
+#include <mutex>
 #include <map>
 #include <limits>
 using namespace std;
 atomic<bool> waiting{false};
 thread worker;
 int hashMB=64,margin=50,allocation=0;
-bool book=true;
+bool book=true,sendPonder=false;
 Board current=parse(start);
+mutex output;
+void sendLine(string line){
+    lock_guard<mutex> lock(output);
+    cout<<line<<endl;
+}
+vector<int> variation(int m,int depth){
+    vector<int> pv;
+    Board p=current;
+    for(int i=0;i<depth&&m;i++){
+        if(i&&findMove(p,usi(m))!=m)break;
+        pv.push_back(m);
+        p=play(p,m);
+        const auto& slot=table[p.key%table.size()];
+        m=slot.key==p.key?slot.move:0;
+    }
+    return pv;
+}
 vector<Record> history;
 string sequence;
 void finish(){
@@ -124,19 +142,32 @@ void go(istringstream& in){
             {"2g2f 8c8d 2f2e ","8d8e"},{"7g7f 8c8d 2g2f ","8d8e"}};
         if(tsume)out=mateAnswer();
         else if(declare(current))out="bestmove win";
+        else if(!fixed&&!infinite&&!ponder&&allowed.empty()&&legal(current).size()==1)
+            out="bestmove "+usi(legal(current).front());
         else if(book&&!fixed&&!infinite&&!ponder&&allowed.empty()&&opening.count(sequence)
             &&findMove(current,opening.at(sequence)))out="bestmove "+opening.at(sequence);
         else{
-            report=[begin]{
+            int predicted=0;
+            report=[begin,&predicted]{
                 long long elapsed=max(1LL,nowMs()-begin);
-                cout<<"info depth "<<completed<<" time "<<elapsed<<" nodes "<<nodes
-                    <<" nps "<<nodes*1000/elapsed<<" score cp "<<lastScore<<" pv "<<usi(best)<<endl;
+                ostringstream line;
+                line<<"info depth "<<completed<<" time "<<elapsed<<" nodes "<<nodes
+                    <<" nps "<<nodes*1000/elapsed<<" score ";
+                if(abs(lastScore)>28000)line<<"mate "<<(lastScore>0?mate-lastScore:-mate-lastScore);
+                else line<<"cp "<<lastScore;
+                line<<" pv";
+                auto pv=variation(best,completed);
+                predicted=pv.size()>1?pv[1]:0;
+                for(int move:pv)line<<" "<<usi(move);
+                sendLine(line.str());
             };
             int m=solve(current,history,depth,budget);
+            report=nullptr;
             out=m?"bestmove "+usi(m):"bestmove resign";
+            if(sendPonder&&predicted)out+=" ponder "+usi(predicted);
         }
         while(waiting&&!stopped)this_thread::sleep_for(chrono::milliseconds(1));
-        cout<<out<<endl;
+        sendLine(out);
     });
 }
 int main(){
@@ -149,6 +180,7 @@ int main(){
         in>>cmd;
         try{
             if(cmd=="quit")break;
+            if(cmd=="isready"){sendLine("readyok");continue;}
             if(cmd=="ponderhit"){deadline=nowMs()+allocation;waiting=false;continue;}
             finish();
             if(cmd=="usi")cout<<"id name Kasumi 1.0\nid author Kasumi Project\n"
@@ -160,7 +192,8 @@ int main(){
                 if(name=="USI_Hash"){hashMB=clamp(number(v),1,512);reset(hashMB);}
                 if(name=="MoveOverhead")margin=min(number(v),5000);
                 if(name=="UseBook")book=v=="true";
-            }else if(cmd=="isready")cout<<"readyok"<<endl;
+                if(name=="USI_Ponder")sendPonder=v=="true";
+            }
             else if(cmd=="usinewgame")reset(hashMB);
             else if(cmd=="position")position(in);
             else if(cmd=="go")go(in);

@@ -141,8 +141,15 @@ vector<int> legal(const Board& p){
     return v;
 }
 int findMove(const Board& p,string word){
-    for(int m:legal(p))if(usi(m)==word)return m;
-    return 0;
+    if(word.size()!=4&&(word.size()!=5||word[4]!='+'))return 0;
+    auto decode=[](char f,char r){
+        return f>='1'&&f<='9'&&r>='a'&&r<='i'?11*(r-'a'+2)+10-(f-'0'):0;
+    };
+    int a=word[1]=='*'?int(string(names).find(word[0])):decode(word[0],word[1]);
+    int x=decode(word[2],word[3]);
+    if(a<=0||!x)return 0;
+    int m=a*256+x+(word.size()==5?promote:0);
+    return generate(p,false,[&](int w){return m==w;})&&valid(play(p,m),m)?m:0;
 }
 bool declare(const Board& p){
     int s=p.s,c=0,n=0;

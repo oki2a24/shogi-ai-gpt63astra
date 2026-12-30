@@ -11,6 +11,7 @@ test: Kasumi build/rules build/search build/equality
 	./build/search
 	./build/equality > build/equality.txt
 	python3 tests/usi.py
+	python3 tests/gui.py
 build/search: tests/search.cpp src/search.hpp src/board.hpp src/eval.hpp
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) $< -o $@
