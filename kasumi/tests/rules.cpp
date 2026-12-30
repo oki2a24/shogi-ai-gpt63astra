@@ -19,5 +19,16 @@ int main(){
     // why: 王手中の宣言と点数不足を除外する。
     assert(declare(parse("RBGGKGGLL/PP7/9/9/9/9/9/9/4k4 b RB2P 1")));
     assert(!declare(p));
+    assert(!declare(parse("RBGSKGSBR/PP7/9/9/9/9/9/9/4k4 b P 1")));
+    assert(declare(parse("RBGSKGSBR/PP7/9/9/9/9/9/9/4k4 b 2P 1")));
+    assert(declare(parse("4K4/9/9/9/9/9/9/7pp/rbgskgsbr w p 1")));
+    assert(!declare(parse("RBGSKGSBL/PP7/4r4/9/9/9/9/9/4k4 b 6P 1")));
+    // why: 自玉を守る金を横に動かすと飛車の利きが通る。
+    auto pin=parse("k3r4/9/9/9/9/9/9/4G4/4K4 b - 1");
+    assert(!findMove(pin,"5h4h"));
+    assert(findMove(pin,"5h5g"));
+    // why: 成りが任意の地点では不成もGUIの候補に残す。
+    auto pawn=parse("k8/9/9/4P4/9/9/9/9/K8 b - 1");
+    assert(findMove(pawn,"5d5c")&&findMove(pawn,"5d5c+"));
     cout<<"perft(4) 719731 OK\n";
 }

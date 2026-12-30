@@ -1,0 +1,1 @@
+{'timeout': 28, 'verified': 19, 'nomate': 13} 確認した応手 107、最長 7 手

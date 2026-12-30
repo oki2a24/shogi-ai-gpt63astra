@@ -1,0 +1,20 @@
+git version 2.54.0 (Apple Git-157)
+Apple clang version 21.0.0 (clang-2100.5.3.3)
+Target: arm64-apple-darwin27.3.0
+Thread model: posix
+InstalledDir: /Library/Developer/CommandLineTools/usr/bin
+arm64
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+1c70366d00b7da3eb06580a55ef84e32bccf9e37b841291181b7d45030744a4f  unpacked/Kasumi
+1c70366d00b7da3eb06580a55ef84e32bccf9e37b841291181b7d45030744a4f  kasumi/Kasumi
+5e8ef27d4545de0430f50e12178b39f8880e58d8bc2b5e93dd16e66f6138f5e3  kasumi/build/Kasumi-1.0-macOS-arm64.zip
+id name Kasumi 1.0
+id author Kasumi Project
+option name USI_Hash type spin default 64 min 1 max 512
+option name USI_Ponder type check default false
+option name MoveOverhead type spin default 50 min 0 max 5000
+option name UseBook type check default true
+usiok
+readyok
