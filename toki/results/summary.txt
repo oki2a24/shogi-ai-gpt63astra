@@ -1,0 +1,12 @@
+提出試験 17条件 220局
+Saku {'敗': 31, '勝': 9}
+特記 results/final-nagi-new.jsonl 139 1 limit limit 256
+Nagi {'敗': 26, '勝': 9, 'limit': 1}
+Hibiki {'敗': 20, '勝': 12}
+Ibuki {'敗': 19, '勝': 5}
+Akatsuki {'勝': 8, '敗': 16}
+Mio {'敗': 16, '勝': 8}
+Hayate {'勝': 11, '敗': 13}
+Minamo {'勝': 8}
+Kohaku {'敗': 3, '勝': 5}
+全体 {'敗': 144, '勝': 75, 'limit': 1} {'no_moves': 219, 'limit': 1}

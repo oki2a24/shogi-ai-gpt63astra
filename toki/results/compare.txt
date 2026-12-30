@@ -1,0 +1,17 @@
+results/final-nagi-off.jsonl 492局面、36018合法手が一致
+results/final-saku-off.jsonl 433局面、29855合法手が一致
+results/final-saku-on.jsonl 488局面、36172合法手が一致
+results/final-hibiki-on.jsonl 509局面、34899合法手が一致
+results/final-nagi-on.jsonl 488局面、41358合法手が一致
+results/final-hibiki-off.jsonl 514局面、38237合法手が一致
+results/final-nagi-long.jsonl 526局面、44829合法手が一致
+results/final-kohaku-new.jsonl 1007局面、72002合法手が一致
+results/final-minamo-new.jsonl 996局面、72552合法手が一致
+results/final-saku-long.jsonl 1013局面、79908合法手が一致
+results/final-saku-new.jsonl 3115局面、229772合法手が一致
+results/final-akatsuki-new.jsonl 3210局面、245675合法手が一致
+results/final-nagi-new.jsonl 3178局面、259801合法手が一致
+results/final-hayate-new.jsonl 3009局面、248711合法手が一致
+results/final-mio-new.jsonl 2926局面、219681合法手が一致
+results/final-hibiki-new.jsonl 3203局面、247491合法手が一致
+results/final-ibuki-new.jsonl 3267局面、236192合法手が一致
