@@ -1,0 +1,43 @@
+final-saku-long 4 0
+final-saku-main 24 1
+final-saku-off 6 0
+final-saku-on 6 0
+Saku 40 Counter({('L', 'no_moves'): 39, ('W', 'no_moves'): 1})
+0 1807 9.887 521.803
+1 1788 11.37 520.889
+final-nagi-main 24 2
+Nagi 24 Counter({('L', 'no_moves'): 22, ('W', 'no_moves'): 2})
+0 924 9.218 131.634
+1 914 10.038 124.778
+final-hibiki-main 24 1
+Hibiki 24 Counter({('L', 'no_moves'): 23, ('W', 'no_moves'): 1})
+0 1011 9.393 118.145
+1 1000 10.635 125.601
+final-ibuki-main 24 1
+Ibuki 24 Counter({('L', 'no_moves'): 22, ('D', 'draw'): 1, ('W', 'no_moves'): 1})
+0 1077 9.249 131.716
+1 1066 10.308 117.143
+final-akatsuki-main 24 1
+Akatsuki 24 Counter({('L', 'no_moves'): 23, ('W', 'no_moves'): 1})
+0 1042 9.131 161.298
+1 1031 10.774 109.292
+final-mio-main 24 2
+Mio 24 Counter({('L', 'no_moves'): 21, ('W', 'no_moves'): 2, ('D', 'draw'): 1})
+0 894 9.372 120.931
+1 884 10.419 124.836
+final-hayate-main 24 3
+Hayate 24 Counter({('L', 'no_moves'): 21, ('W', 'no_moves'): 3})
+0 1123 9.236 135.84
+1 1114 9.417 115.332
+final-toki-main 24 6
+Toki 24 Counter({('L', 'no_moves'): 18, ('W', 'no_moves'): 6})
+0 1194 9.233 117.577
+1 1188 9.702 115.056
+final-minamo-main 24 8
+Minamo 24 Counter({('L', 'no_moves'): 15, ('W', 'no_moves'): 8, ('D', 'limit'): 1})
+0 1376 9.177 162.847
+1 1373 9.87 163.15
+final-kohaku-main 24 22
+Kohaku 24 Counter({('W', 'no_moves'): 22, ('L', 'no_moves'): 2})
+0 1219 9.199 174.316
+1 1229 5.965 203.604
