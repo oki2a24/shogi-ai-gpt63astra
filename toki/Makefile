@@ -25,3 +25,4 @@ build/fit: tools/fit.cpp $(VALUE) src/shogi.h | build
 	$(CXX) $(CXXFLAGS) $< -o $@
 Toki: src/main.cpp src/tsume.hpp src/lines.inc $(TREE) src/shogi.h
 	$(CXX) $(CXXFLAGS) $< -o $@
+build/measure: $(TREE)
