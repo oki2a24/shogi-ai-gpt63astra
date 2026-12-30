@@ -45,7 +45,7 @@ struct Search{
 inline int reduceBy[100][641];
 inline void initSearch(){
     for(int d=1;d<100;d++)for(int n=1;n<=640;n++)
-        reduceBy[d][n]=int(.65+log(d)*log(n)/2.14);
+        reduceBy[d][n]=int(.65+log(d)*log(n)/1.94);
 }
 inline void reset(Search& s,int mb){
     s.table.assign(bit_floor(size_t(mb)*65536),{});
@@ -198,7 +198,7 @@ inline int visit(Search& s,const Board& b,int d,int alpha,int beta,int p,int flo
     s.val[p]=check?-infinity:eval;
     bool improving=!check&&p>=2&&eval>s.val[p-2];
     if(!check&&q){
-        if(d==0&&!hit){
+        if(d==0&&!hit&&(pv||eval<beta)){
             Move m;
             if(mateOne(b,m)){
                 s.pv[p][0]=m;s.pv[p][1]=0;return mate-p-1;
@@ -207,16 +207,16 @@ inline int visit(Search& s,const Board& b,int d,int alpha,int beta,int p,int flo
         best=eval;
         if(best>=beta)return best;
         alpha=max(alpha,best);
-        if(d< -14)return best;
+        if(d< -10)return best;
     }
     bool threat=false;
     if(!check&&!pv&&!root&&!q&&abs(beta)<29000){
-        if(d<=7&&eval-104*d+improving*43>=beta)return (eval+beta)/2;
+        if(d<=7&&eval-81*d+improving*38>=beta)return (eval+beta)/2;
         if(pass&&eval>=beta&&d>=3&&eval>=beta+32*d-120){
             Board other=b;flip(other);
             s.key[p+8]=0;
             s.trail.push_back({b.hash,false});
-            int r=3+d/4+min(3,(eval-beta)/194);
+            int r=3+d/3+min(3,(eval-beta)/182);
             int v=-visit(s,other,d-r,-beta,1-beta,p+1,s.trail.size(),extensions,false);
             s.trail.pop_back();
             if(s.abort)return 0;
@@ -224,10 +224,15 @@ inline int visit(Search& s,const Board& b,int d,int alpha,int beta,int p,int flo
             threat=v< -30000;
         }
     }
-    if(!tt&&!root&&d>=5&&!check)d--;
+    if(!tt&&!root&&d>=4&&!check)d--;
     Moves moves;generate(b,moves,q,!root);
     if(!moves.n)return best;
     int order[640];
+    int end=0;
+    int quietMax=(2+d*d)*(improving?2:1);
+    bool thin=!check&&!root&&!threat&&d<=6&&!q;
+    Bits open=shields(b,b.king[e],e)&b.army[c];
+    Bits o=occupied(b);
     for(int j=0;j<moves.n;j++){
         Move m=moves.m[j];int t=to(m);
         if(m==tt)order[j]=2000000;
@@ -238,15 +243,28 @@ inline int visit(Search& s,const Board& b,int d,int alpha,int beta,int p,int flo
         }else if(m==s.killer[p][0])order[j]=500000;
         else if(m==s.killer[p][1])order[j]=450000;
         else order[j]=history(s,b,p,m);
+        if(thin&&order[j]<4500&&!tactical(b,m)){
+            bool checkMove=(open&&!drop(m)&&(open&bit(src(m))))||
+                (cover(man(e,kind(arrival(b,m))),b.king[e],o)&bit(t));
+            if(checkMove)order[j]+=70000;
+        }
+        end++;
     }
-    Bits open=shields(b,b.king[e],e)&b.army[c];
-    Bits o=occupied(b);
     int done=0,quietCount=0;
     Move chosen=0,failed[64];int nfail=0;
     s.trail.push_back({b.hash,check});
-    for(int i=0;i<moves.n;i++){
+    for(int i=0;i<end;i++){
+        if(thin&&quietCount>=quietMax&&best> -29000){
+            for(int j=i;j<end;){
+                if(order[j]<4500&&!tactical(b,moves.m[j])){
+                    --end;order[j]=order[end];moves.m[j]=moves.m[end];
+                }else j++;
+            }
+            if(i==end)break;
+            thin=false;
+        }
         int top=i;
-        for(int j=i+1;j<moves.n;j++)if(order[j]>order[top])top=j;
+        for(int j=i+1;j<end;j++)if(order[j]>order[top])top=j;
         swap(order[top],order[i]);swap(moves.m[top],moves.m[i]);
         Move m=moves.m[i];
         if(root&&!s.restrictTo.empty()&&find(s.restrictTo.begin(),s.restrictTo.end(),m)==s.restrictTo.end())continue;
@@ -257,11 +275,11 @@ inline int visit(Search& s,const Board& b,int d,int alpha,int beta,int p,int flo
             (cover(man(e,k),b.king[e],o)&bit(t));
         if(!root&&!check&&!threat&&best> -29000&&!mayCheck){
             if(q){
-                if(eval+profit(b,m)+164<alpha||!exchange(b,m,-65))continue;
+                if((done>3&&!pv&&to(m)!=s.key[p+7]%81)||eval+profit(b,m)+135<alpha||!exchange(b,m,-36))continue;
             }else if(done){
                 if(quiet){
-                    if(d<=6&&quietCount>=(3+d*d)*(improving?2:1)&&h<4500)continue;
-                    if(d<=4&&eval+128*d+110+h/80<alpha)continue;
+                    if(d<=6&&quietCount>=quietMax&&h<4500)continue;
+                    if(d<=5&&eval+112*d+60+h/80<alpha)continue;
                     if(d<=5&&h< -5400*d)continue;
                     if(d<=6&&!exchange(b,m,-92*d))continue;
                 }else if(d<=5&&order[i]<0&&!exchange(b,m,-96*d))continue;
@@ -270,7 +288,7 @@ inline int visit(Search& s,const Board& b,int d,int alpha,int beta,int p,int flo
         Board child=play(b,m);
         __builtin_prefetch(cluster(s,child.hash));
         bool gives=mayCheck&&checks(child);
-        int ext=!q&&extensions<7&&((gives&&(d<=4||exchange(b,m,-45)))||(check&&moves.n==1));
+        int ext=!q&&extensions<5&&((gives&&(done<3||d>=4)&&exchange(b,m,-155))||(check&&moves.n==1));
         int nd=d-1+ext;
         s.key[p+8]=label(b,m);
         int v;
@@ -280,9 +298,10 @@ inline int visit(Search& s,const Board& b,int d,int alpha,int beta,int p,int flo
             if(d>=3&&done>=1+int(pv)){
                 r=reduceBy[min(99,d)][done+1]-pv;
                 r+=!pv; if(improving&&r>1)r--;
-                r-=int(check)+2*int(gives)+2*int(threat);
-                r-=quiet?h/6400:2+h/6000;
+                r-=int(check)+int(gives)+int(threat);
+                r-=quiet?h/6400:1+h/5500;
                 if(quiet&&order[i]>400000)r--;
+                if(!quiet&&order[i]<0)r+=2;
                 r=clamp(r,0,max(0,nd-1));
             }
             v=-visit(s,child,nd-r,-alpha-1,-alpha,p+1,floor,extensions+ext,true);

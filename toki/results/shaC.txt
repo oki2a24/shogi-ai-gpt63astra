@@ -1,0 +1,2 @@
+57c1051616bd783b488c3455e810b67c3633ae98f13125a9a08ce618e0a53191  build/TokiC
+d9b612396d3363a816ba9adbe7857aab34f9e33ad0bcbbcf6e89ccba3d35fa3e  /Users/oki2a24/shogi-ai-gpt63astra/saku/Saku

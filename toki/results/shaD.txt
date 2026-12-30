@@ -1,0 +1,2 @@
+dede0b10200c4d0aeed2792b28c7b214d8772ad0aa9bfc34f724db05f705ce62  build/TokiD
+d9b612396d3363a816ba9adbe7857aab34f9e33ad0bcbbcf6e89ccba3d35fa3e  /Users/oki2a24/shogi-ai-gpt63astra/saku/Saku
