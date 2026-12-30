@@ -2,7 +2,11 @@
 #include "board.hpp"
 constexpr int price[]={0,100,310,335,460,535,810,970,0,555,550,545,550,0,1040,1220};
 constexpr int features=8192;
-int weights[features]={};
+int weights[features]={
+#ifdef KASUMI_MODEL
+#include KASUMI_MODEL
+#endif
+};
 int distanceTo(int x,int y){return max(abs(fileOf(x)-fileOf(y)),abs(row(x)-row(y)));}
 int offsetTo(int x,int y,int s){
     return (8+s*(row(x)-row(y)))*9+abs(fileOf(x)-fileOf(y));
