@@ -1,0 +1,61 @@
+1 時間切れ timeout
+2 時間切れ timeout
+3 時間切れ timeout
+4 時間切れ timeout
+5 時間切れ timeout
+6 時間切れ timeout
+7 時間切れ timeout
+8 時間切れ timeout
+5 5 9 詰み確認 5e4d 5c6d 7a7e 6d5d 7e5e
+3 1 10 詰み確認 7a5a 4b3b 4d3c+
+11 時間切れ timeout
+12 不詰確認 nomate
+13 時間切れ timeout
+5 5 14 詰み確認 L*6c 6b5b 6c6a+ 5b6a G*5b
+3 2 15 詰み確認 6c6a+ 5b6a G*5b
+16 不詰確認 nomate
+17 時間切れ timeout
+7 23 18 詰み確認 5e5d 6b5c 5d4c 5b6a L*6b 6a6b G*5b
+5 7 19 詰み確認 3d4c 5b6a G*5b 5c5b 4c5b
+3 1 20 詰み確認 G*5b 5c5b 4c5b
+21 時間切れ timeout
+22 不詰確認 nomate
+5 14 23 詰み確認 3h4g 5f6e 8g8e 6e5d 3g6d
+5 3 24 詰み確認 3c4d 4e5d 5b5c 5d6c 4g7d
+3 1 25 詰み確認 5b5c 5d6c 4g7d
+26 不詰確認 nomate
+27 時間切れ timeout
+7 8 28 詰み確認 6g7h 8i7h S*6i 7h8h G*7h 8h9h S*8i
+5 6 29 詰み確認 S*6i 7h8h G*7h 8h9h S*8i
+3 1 30 詰み確認 G*7h 8h9h S*8i
+31 時間切れ timeout
+32 時間切れ timeout
+33 不詰確認 nomate
+34 不詰確認 nomate
+35 不詰確認 nomate
+36 不詰確認 nomate
+37 時間切れ timeout
+38 時間切れ timeout
+39 時間切れ timeout
+40 時間切れ timeout
+41 不詰確認 nomate
+42 時間切れ timeout
+43 時間切れ timeout
+44 時間切れ timeout
+45 時間切れ timeout
+46 時間切れ timeout
+47 不詰確認 nomate
+48 不詰確認 nomate
+5 8 49 詰み確認 L*8c 8a9b 6a7b 7a7b G*8b
+3 2 50 詰み確認 G*7b 8a9b 7b8b
+51 不詰確認 nomate
+52 時間切れ timeout
+7 47 53 詰み確認 5d5f 6g5f L*5g 9h5h S*6h 5i4i G*3h
+5 10 54 詰み確認 5d5f 6g5f G*5g 5h4i S*3h
+3 1 55 詰み確認 G*5g 5h4i S*3h
+56 不詰確認 nomate
+57 時間切れ timeout
+7 11 58 詰み確認 6e5c+ 5b5c G*5d 5c5d 5f6e 5d4e G*4f
+5 7 59 詰み確認 G*5d 5c5d 5f6e 5d4e G*4f
+3 2 60 詰み確認 5f6e 5d4e G*4f
+Counter({'時間切れ': 26, '詰み確認': 21, '不詰確認': 13})
