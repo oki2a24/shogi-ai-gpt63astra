@@ -27,3 +27,13 @@ build/fit: tools/fit.cpp $(VALUE) src/shogi.h | build
 Toki: src/main.cpp src/tsume.hpp src/lines.inc $(TREE) src/shogi.h
 	$(CXX) $(CXXFLAGS) $< -o $@
 build/measure: $(TREE)
+
+.PHONY: dist
+dist: Toki | build
+	test "$$(uname -s)-$$(uname -m)" = Darwin-arm64
+	mkdir -p build/pack
+	cp Toki build/pack/Toki
+	chmod 755 build/pack/Toki
+	TZ=UTC touch -t 202612300000.00 build/pack/Toki
+	TZ=UTC zip -qXj - build/pack/Toki >build/Toki-1.0-macOS-arm64.zip
+	unzip -p build/Toki-1.0-macOS-arm64.zip Toki | cmp Toki -
