@@ -5,6 +5,10 @@ build:
 	mkdir -p build
 build/%: tests/%.cpp src/shogi.h | build
 	$(CXX) $(CXXFLAGS) $< -o $@
-test: all
+test: all build/value
 	build/spec
+	build/value
 	python3 tests/contest.py test
+
+VALUE = src/value.h src/learned.inc
+build/value: $(VALUE)
