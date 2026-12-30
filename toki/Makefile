@@ -37,3 +37,4 @@ dist: Toki | build
 	TZ=UTC touch -t 202612300000.00 build/pack/Toki
 	TZ=UTC zip -qXj - build/pack/Toki >build/Toki-1.0-macOS-arm64.zip
 	unzip -p build/Toki-1.0-macOS-arm64.zip Toki | cmp Toki -
+build/branch: $(TREE)
