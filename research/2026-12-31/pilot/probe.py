@@ -1,4 +1,4 @@
-"""朔1.0の200局面を3通りの節点上限で読み、局面単位で保存・再開する。"""
+"""朔1.0を節点上限・指定手ごとに初期化し、局面単位で保存・再開する。"""
 import argparse
 from contextlib import contextmanager
 import json
@@ -17,6 +17,12 @@ sys.path.insert(0, str(sample.ROOT / 'hayate/tests'))
 import usi
 
 BUDGETS = (2170, 20000, 160000)
+PILOT = tuple((cap, None) for cap in BUDGETS)
+
+
+def _key(cap, field):
+    """節点上限が同じでも、指定手の列が違う結果は別のキーにする。"""
+    return str(cap) if field is None else f'{cap}_{field}'
 
 
 def validate(result, pos, cap):
@@ -66,36 +72,48 @@ def engine():
         dialog.tearDown()
 
 
-def search(dialog, history, cap):
+def search(dialog, history, cap, forced=None):
     """節点上限ごとに表と履歴学習を消し、実戦履歴は初手から与える。"""
-    pos, _ = sample.replay(history.split())
+    moves = history.split()
+    pos, _ = sample.replay(moves)
+    command = f'go nodes {cap}'
+    if forced is not None:
+        pos.play(forced)
+        command += ' searchmoves ' + forced
     dialog.send('usinewgame', 'isready')
     dialog.read('readyok')
-    dialog.send('position startpos moves ' + history, f'go nodes {cap}')
-    return parse(dialog.read('bestmove', 10), pos, cap)
+    dialog.send('position startpos moves ' + ' '.join(moves), command)
+    result = parse(dialog.read('bestmove', 10), pos, cap)
+    if forced is not None and result['move'] != forced:
+        raise ValueError(f'指定した手と異なる応答: {forced}')
+    return result
 
 
-def load(path, plan):
-    """先頭から標本と3条件がそろった行だけを再開に使う。"""
+def load(path, plan, conditions=PILOT):
+    """標本・探索条件・指定手を照合し、完了した行だけを再開に使う。"""
     rows = []
     if not path.exists():
         return rows
+    keys = {_key(cap, field) for cap, field in conditions}
     for i, line in enumerate(path.read_text().splitlines()):
         row = json.loads(line)
         if i >= len(plan) or any(row.get(k) != v for k, v in plan[i].items()):
             raise ValueError(f'{i+1}行目で抽出条件または順序が不一致')
+        if set(row) != set(plan[i]) | keys:
+            raise ValueError(f'{i+1}行目で探索条件が不一致')
         pos, _ = sample.replay(row['history'].split())
-        for cap in BUDGETS:
-            if str(cap) not in row:
-                raise ValueError(f'{i+1}行目で{cap}節点が未完了')
-            validate(row[str(cap)], pos, cap)
+        for cap, field in conditions:
+            result = row[_key(cap, field)]
+            validate(result, pos, cap)
+            if field is not None and result['move'] != row[field]:
+                raise ValueError(f'{i+1}行目で指定手が不一致: {field}')
         rows.append(row)
     return rows
 
 
-def run(path, plan):
-    """3条件を読み終えるたびに、同じディレクトリ内で結果を一括更新する。"""
-    rows = load(path, plan)
+def run(path, plan, conditions=PILOT):
+    """1局面の全条件を読み終えるたびに結果を一括更新する。"""
+    rows = load(path, plan, conditions)
     start = len(rows)
     if start == len(plan):
         return 0
@@ -104,17 +122,18 @@ def run(path, plan):
         checkpoint = Path(tmp) / 'progress.jsonl'
         for source in plan[start:]:
             row = dict(source)
-            for cap in BUDGETS:
-                row[str(cap)] = search(dialog, row['history'], cap)
+            for cap, field in conditions:
+                forced = source[field] if field is not None else None
+                row[_key(cap, field)] = search(dialog, row['history'], cap, forced)
             lines.append(json.dumps(row, separators=(',', ':')))
             checkpoint.write_text('\n'.join(lines) + '\n')
             checkpoint.replace(path)
     return len(lines) - start
 
 
-def audit(path, plan):
-    """独立審判で根の全合法手を照合し、USIを経由せず各探索を再現する。"""
-    rows = load(path, plan)
+def audit(path, plan, conditions=PILOT):
+    """全合法手を照合し、自由探索は直接、指定手は別のUSI起動で再現する。"""
+    rows = load(path, plan, conditions)
     if len(rows) != len(plan):
         raise ValueError(f'未完了: {len(rows)}/{len(plan)}')
     build = sample.SAKU / 'build'
@@ -126,7 +145,14 @@ def audit(path, plan):
         legal += compare(pos, lines.splitlines()[-1])
 
     histories = ''.join(r['history'] + '\n' for r in rows)
-    for cap in BUDGETS:
+    for cap, field in conditions:
+        if field is not None:
+            with engine() as dialog:
+                for row in rows:
+                    result = search(dialog, row['history'], cap, row[field])
+                    if result != row[_key(cap, field)]:
+                        raise ValueError(f"指定手の再現不一致: 局{row['id']} {field}")
+            continue
         lines = subprocess.check_output([build / 'measure', str(cap)], text=True, timeout=120,
                                         input=histories).splitlines()
         if len(lines) != len(rows):

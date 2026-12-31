@@ -91,6 +91,45 @@ class Probes(unittest.TestCase):
             with self.assertRaises(ValueError):
                 probe.audit(Path(tmp) / 'absent', [dict(history='7g7f')])
 
+    def test_forced(self):
+        """同じ上限で別々の合法手だけを読ませ、最善手と主変化を検査する。"""
+        # why: 指定手が無視されると自由探索同士を比較してしまう。
+        with probe.engine() as dialog:
+            for move in ('1c1d', '9c9d'):
+                r = probe.search(dialog, '7g7f', 2170, move)
+                self.assertEqual((r['move'], r['pv'][0]), (move, move))
+
+    def test_illegal_request(self):
+        """非合法手や複数手を候補1手として送らない。"""
+        # why: エンジンが無効な候補を読み飛ばしても、異なる指定で結果を残さない。
+        with probe.engine() as dialog:
+            for move in ('7g7f', '3c3d 8c8d', '3c3d\ngo depth 5'):
+                with self.assertRaises(ValueError):
+                    probe.search(dialog, '7g7f', 2170, move)
+
+    def test_conditions(self):
+        """同じ局面の候補別の保存、再開、入れ替えと評価値の改変を検査する。"""
+        # why: 2候補の手番側の差の正負を取り違えた記録を教師にしない。
+        plan = [dict(id=1, history='7g7f', a='1c1d', b='9c9d')]
+        conditions = ((2170, 'a'), (2170, 'b'), (5000, None))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'compare.jsonl'
+            self.assertEqual(probe.run(path, plan, conditions), 1)
+            row = json.loads(path.read_text())
+            self.assertEqual(set(row) - set(plan[0]), {'2170_a', '2170_b', '5000'})
+            self.assertEqual(probe.run(path, plan, conditions), 0)
+            self.assertGreater(probe.audit(path, plan, conditions), 0)
+            with self.assertRaises(ValueError):
+                probe.run(path, plan, ((2170, 'a'), (2170, 'b'), (6000, None)))
+            row['2170_b']['score'] += 1
+            path.write_text(json.dumps(row) + '\n')
+            with self.assertRaises(ValueError):
+                probe.audit(path, plan, conditions)
+            row['2170_a'], row['2170_b'] = row['2170_b'], row['2170_a']
+            path.write_text(json.dumps(row) + '\n')
+            with self.assertRaises(ValueError):
+                probe.load(path, plan, conditions)
+
 
 if __name__ == '__main__':
     unittest.main()
