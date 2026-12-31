@@ -16,3 +16,23 @@
 乱数種は `20261231/世代/序盤条件`（例 `20261231/1/48`）。世代・序盤条件ごとに局を並べ替え、指定した手数帯と手番に合う有効手があれば一様に1手を選び、その直前を採る。1局1局面とし、盤・手番・持駒が同一または左右反転で一致する局面を重ねない。王手中、根局面の再出現、宣言可能、合法手が1手だけの場合は区別し、通常評価の教師にしない。
 
 リポジトリ直下で `python3 -B research/2026-12-31/pilot/test_sample.py` を実行する。[抽出器](sample.py)は [学習用ZIPまたは再生成した g1・g2](../../../saku/tools/README.md) のSHA-256を照合する。元データはGit管理外。
+
+## 測定と再開
+
+リポジトリ直下で実行する。提出版の `saku/Saku` と係数が保存済みの識別値に一致する環境を使う。各探索は1スレッド、置換表64 MiB、定跡・予測読みなし。`usinewgame` で毎回初期化し、`position startpos moves` で初手からの手順を渡して `go nodes` で読む。
+
+```sh
+pilot=research/2026-12-31/pilot
+make -C saku build/measure build/enumerate-test
+python3 -B -m unittest discover -s "$pilot"
+work=$(mktemp -d)
+python3 -B "$pilot/probe.py" "$work/results.jsonl" --limit 10
+python3 -B "$pilot/probe.py" "$work/results.jsonl"
+python3 -B "$pilot/probe.py" "$work/results.jsonl" --verify
+```
+
+[測定器](probe.py)の `--limit` は先頭からの累計件数で、最大200。3条件の完了ごとにJSONLを一括で置き換える。再開時は同じ出力先を指定する。抽出した順序・履歴・元の着手や評価値・3条件の有無・主変化の合法性を再検査し、保存済みの局面を飛ばす。不一致時は追記を止める。別の試行には新しい出力先を使う。
+
+1行が1局面。`id` は元局番号、`generation` は世代、`mix` は序盤の候補制限確率（%）、`turn` は0先手・1後手、`ply` は手順 `history` の長さ。`played` と `source_cp` は元の着手と当時の手番側の評価。`flags` は王手中・反復・宣言・強制手の該当項目。各節点上限に最善手 `move`、完了深さ `depth`、その時点でUSIが報告した `nodes`、手番視点の `kind`（通常点 `cp` または詰み手数 `mate`）と符号付きの値 `score`、主変化 `pv` を保存する。途中で打ち切った反復の節点は `nodes` に含まれない。
+
+`--verify` は指定件数の完了を要求する。[独立審判](../../../minamo/tests/referee.py)で履歴と全主変化を再生し、根局面の全合法手・王手・取りと成り・宣言判定を[朔の列挙器](../../../saku/tests/enumerate-test.cpp)と比較する。さらに[探索を直接呼ぶ測定器](../../../saku/tests/measure.cpp)で全件の最善手・点数種別・値・深さ・主変化と節点上限を検査する。探索アルゴリズムは共通なので、手の優劣や詰みの証明には使えない。
