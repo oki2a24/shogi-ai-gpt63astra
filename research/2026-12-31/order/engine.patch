@@ -1,0 +1,68 @@
+--- engine.hpp
++++ engine.hpp
+@@ -1,4 +1,5 @@
+ #pragma once
+ #include "value.hpp"
++#include "order.hpp"
+ #include <cmath>
+ #include <cstring>
+@@ -36,4 +37,7 @@
+     Move quiet[640],cuts[2];
+     int order[640],previous,plain;
++#ifdef ORDER_ON
++    int sorted[640];
++#endif
+     Path line;
+ };
+@@ -274,4 +278,16 @@
+         }
+     }
++    int* order=s->order;
++#ifdef ORDER_ON
++    if(activeOrder(h,qs)){
++        order=s->sorted;
++        for(int i=0;i<list.n;i++)
++            order[i]=s->order[i]+orderBonus(b,list.m[i],first);
++    }
++#endif
++#ifdef ORDER_MEASURE
++    if(h==0&&depth==1)for(int i=0;i<list.n;i++)
++        trace.original.emplace_back(list.m[i],s->order[i]);
++#endif
+     Bits blockers=~Bits(0);
+     int searched=0,quietCount=0;
+@@ -280,8 +296,15 @@
+     s[1].cuts[0]=s[1].cuts[1]=0;
+     for(int i=0;i<list.n;i++){
+-        auto p=std::max_element(s->order+i,s->order+list.n);
+-        int j=int(p-s->order),priority=*p;
++        auto p=std::max_element(order+i,order+list.n);
++        int j=int(p-order),priority=s->order[j];
+         Move m=list.m[j];
+-        list.m[j]=list.m[i];*p=s->order[i];
++        list.m[j]=list.m[i];*p=order[i];
++#ifdef ORDER_ON
++        // 短縮と枝刈りには選んだ手の元の優先度を渡す。
++        s->order[j]=s->order[i];
++#endif
++#ifdef ORDER_MEASURE
++        if(h==0&&depth==1)trace.moves.push_back(m);
++#endif
+         int to=dest(m),k=arrival(b,m),victim=type(b.sq[to]);
+         bool quiet=!up(m)&&!victim;
+@@ -333,4 +356,7 @@
+         else{
+             score=probe(childDepth-reduce,alpha+1);
++#ifdef ORDER_MEASURE
++            if(!e.abort&&reduce&&score>alpha)++trace.rechecks;
++#endif
+             if(!e.abort&&reduce&&score>alpha)score=probe(childDepth,alpha+1);
+             if(!e.abort&&pv&&score>alpha&&score<beta)score=probe(childDepth,beta);
+@@ -342,4 +368,7 @@
+             best=score;champion=m;
+             if(score>alpha){
++#ifdef ORDER_MEASURE
++                if(h==0&&searched>1)++trace.raises;
++#endif
+                 alpha=score;
+                 s->line[0]=m;
