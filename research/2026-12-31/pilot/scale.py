@@ -6,7 +6,7 @@ import random
 import sample
 
 
-def _take(games, pool, seen, rng, turn, low, high):
+def take(games, pool, seen, rng, turn, low, high):
     """不適合の局を末尾に戻し、採った局だけを候補から取り除く。"""
     for _ in range(len(pool)):
         i = pool.popleft()
@@ -45,7 +45,7 @@ def draw(batches=100):
                 for group in groups:
                     for turn in (0, 1):
                         for _ in range(count):
-                            row = _take(games, pool, seen, rng, turn, low, high)
+                            row = take(games, pool, seen, rng, turn, low, high)
                             group.append(dict(row, generation=gen, mix=mix))
     return [row for group in groups for row in group]
 
