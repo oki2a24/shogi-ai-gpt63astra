@@ -69,7 +69,7 @@ def replay(moves):
     return pos, len(history.visits[pos.key()]) > 1
 
 
-def _candidate(line, game_id, turn, low, high, rng):
+def candidate(line, game_id, turn, low, high, rng):
     """指定区間に有効手があれば、その直前を再生して返す。"""
     number, _, *words = line.decode().split()
     if int(number) != game_id:
@@ -105,7 +105,7 @@ def draw():
             for slot in slots:
                 while pool:
                     i = pool.pop()
-                    result = _candidate(games[i], i, *slot, rng)
+                    result = candidate(games[i], i, *slot, rng)
                     if result and result[0] not in seen:
                         key, row = result
                         seen.add(key)
