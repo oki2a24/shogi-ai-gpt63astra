@@ -19,20 +19,29 @@ def select():
     path = sample.HERE / 'results.jsonl'
     if sha256(path.read_bytes()).hexdigest() != PILOT_SHA:
         raise ValueError('初回の探索結果が引き継ぎと不一致')
+    rows = probe.load(path, sample.draw())
+    if len(rows) != 200 or sum(r['20000']['move'] != r['160000']['move'] for r in rows) != 75:
+        raise ValueError('初回の群別件数と不一致')
+    return balanced(rows, 75)
+
+
+def balanced(rows, limit):
+    """相違群と一致群から同数を採り、どちらの群も切り捨てる前に並べ替える。"""
     changed, same = [], []
-    for r in probe.load(path, sample.draw()):
+    for r in rows:
         move20, a = r['20000']['move'], r['160000']['move']
         group = same if move20 == a else changed
+        flags = list(r['flags'])
+        if any(r[str(n)]['kind'] == 'incomplete' for n in probe.BUDGETS):
+            flags.append('incomplete')
         group.append(dict(id=r['id'], ply=r['ply'], turn=r['turn'], history=r['history'],
-                          flags=r['flags'], group='same' if move20 == a else 'different',
+                          flags=flags, group='same' if move20 == a else 'different',
                           move20=move20, a=a,
                           prior_mate=any(r[str(n)]['kind'] == 'mate' for n in probe.BUDGETS)))
-    if (len(changed), len(same)) != (75, 125):
-        raise ValueError('初回の群別件数と不一致')
     rng = random.Random(20261231)
     rng.shuffle(changed)
     rng.shuffle(same)
-    return [r for pair in zip(changed, same) for r in pair]
+    return [r for pair in zip(changed[:limit], same[:limit]) for r in pair]
 
 
 def comparisons(path, plan):
@@ -40,11 +49,20 @@ def comparisons(path, plan):
     rows = probe.load(path, plan, DEEP)
     if len(rows) != len(plan):
         raise ValueError(f'64万節点が未完了: {len(rows)}/{len(plan)}')
+    return changed(plan, rows)
+
+
+def changed(plan, rows):
+    """64万節点でも手が変わった局面だけを元の順番のまま候補比較に渡す。"""
     pairs = []
-    for src, row in zip(plan, rows):
+    for src, row in zip(plan, rows, strict=True):
         b = row['640000']
         if b['move'] != src['a']:
-            pairs.append(dict(src, b=b['move'], prior_mate=src['prior_mate'] or b['kind'] == 'mate'))
+            flags = list(src.get('flags', []))
+            if b['kind'] == 'incomplete':
+                flags.append('incomplete')
+            pairs.append(dict(src, b=b['move'], flags=flags,
+                              prior_mate=src['prior_mate'] or b['kind'] == 'mate'))
     return pairs
 
 

@@ -15,6 +15,8 @@ import sample
 from differential import compare
 sys.path.insert(0, str(sample.ROOT / 'hayate/tests'))
 import usi
+# 子プロセスでも独立審判の differential を先に解決する。
+sys.path.pop(0)
 
 BUDGETS = (2170, 20000, 160000)
 PILOT = tuple((cap, None) for cap in BUDGETS)
