@@ -41,6 +41,33 @@ class Probes(unittest.TestCase):
             with self.subTest(lines=lines), self.assertRaises(ValueError):
                 probe.parse(lines, sample.Position(), 2170)
 
+    def test_no_iteration(self):
+        """上限で初回の反復も完了しないときは候補手だけを保存する。"""
+        # why: 返された合法手に0点の評価や未報告の読み筋を付けると教師が汚れる。
+        conditions = ((1, None),)
+        plan = [dict(history='7g7f')]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'short.jsonl'
+            self.assertEqual(probe.run(path, plan, conditions), 1)
+            result = probe.load(path, plan, conditions)[0]['1']
+            sample.Position().play('7g7f').play(result['move'])
+            self.assertEqual((result['kind'], result['score'], result['pv']),
+                             ('incomplete', None, []))
+            self.assertEqual((result['depth'], result['nodes']), (0, 0))
+            self.assertGreater(probe.audit(path, plan, conditions), 0)
+            self.assertEqual(probe.run(path, plan, conditions), 0)
+            with self.assertRaises(ValueError):
+                probe.validate(dict(result, score=0), sample.Position().play('7g7f'), 1)
+
+    def test_missing_info(self):
+        """反復が完了する条件での情報欠落を未完了として受け入れない。"""
+        # why: 通信障害や情報行の欠落と、予算切れによる手だけの応答を区別する。
+        from unittest.mock import Mock
+        dialog = Mock()
+        dialog.read.side_effect = [['readyok'], ['bestmove 7g7f']]
+        with self.assertRaises(ValueError):
+            probe.search(dialog, '', 2170)
+
     def test_reset(self):
         """異なる探索を挟み、同じ条件に戻した応答を比べる。"""
         # why: 初期化漏れで置換表や履歴の学習が予算間に持ち越されるのを防ぐ。

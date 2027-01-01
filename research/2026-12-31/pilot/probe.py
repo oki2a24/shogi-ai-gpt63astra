@@ -27,6 +27,11 @@ def _key(cap, field):
 
 def validate(result, pos, cap):
     """着手と主変化の一致、完了深さ、節点上限、全着手の合法性を検査する。"""
+    if result['kind'] == 'incomplete':
+        pos.play(result['move'])
+        if result != _incomplete(result['move']):
+            raise ValueError('未完了の反復に評価または読み筋がある')
+        return
     pv = result['pv']
     if not pv or result['move'] != pv[0] or result['kind'] not in ('cp', 'mate'):
         raise ValueError(f'最善手、主変化または点数種別が不正: {result}')
@@ -72,6 +77,17 @@ def engine():
         dialog.tearDown()
 
 
+def _incomplete(move):
+    """完了反復がない場合の着手だけを、評価や主変化と区別する。"""
+    return dict(move=move, depth=0, nodes=0, kind='incomplete', score=None, pv=[])
+
+
+def _confirm_empty(fields, cap, move):
+    """上限まで読んでも反復が一度も完了しなかったことを直接探索で確かめる。"""
+    if fields[2:] != [str(cap), '0', '0', move]:
+        raise ValueError(f'完了反復なしの応答を再現できない: {move} {cap}節点')
+
+
 def search(dialog, history, cap, forced=None):
     """節点上限ごとに表と履歴学習を消し、実戦履歴は初手から与える。"""
     moves = history.split()
@@ -83,7 +99,15 @@ def search(dialog, history, cap, forced=None):
     dialog.send('usinewgame', 'isready')
     dialog.read('readyok')
     dialog.send('position startpos moves ' + ' '.join(moves), command)
-    result = parse(dialog.read('bestmove', 10), pos, cap)
+    lines = dialog.read('bestmove', 10)
+    if forced is None and len(lines) == 1 and lines[0].startswith('bestmove '):
+        move = lines[0].removeprefix('bestmove ')
+        pos.play(move)
+        direct = subprocess.check_output([sample.SAKU / 'build/measure', str(cap)],
+                                         text=True, timeout=10, input=history + '\n')
+        _confirm_empty(direct.split(), cap, move)
+        return _incomplete(move)
+    result = parse(lines, pos, cap)
     if forced is not None and result['move'] != forced:
         raise ValueError(f'指定した手と異なる応答: {forced}')
     return result
@@ -158,13 +182,16 @@ def audit(path, plan, conditions=PILOT):
         if len(lines) != len(rows):
             raise ValueError(f'{cap}節点の直接探索が不足')
         for row, line in zip(rows, lines):
+            r = row[str(cap)]
+            if r['kind'] == 'incomplete':
+                _confirm_empty(line.split(), cap, r['move'])
+                continue
             _, _, nodes, depth, raw, *pv = line.split()
             score = int(raw)
             kind = 'cp'
             if abs(score) > 30000:
                 kind = 'mate'
                 score = (31000 - abs(score)) * (1 if score > 0 else -1)
-            r = row[str(cap)]
             if not (r['nodes'] <= int(nodes) <= cap and int(depth) == r['depth']
                     and (kind, score, pv) == (r['kind'], r['score'], r['pv'])):
                 raise ValueError(f"直接探索と不一致: 局{row['id']} {cap}節点")

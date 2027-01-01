@@ -68,3 +68,7 @@ pilot=research/2026-12-31/pilot
 work=$(mktemp -d)
 python3 -B "$pilot/scale.py" > "$work/plan.jsonl"
 ```
+
+### 初回の反復が終わらない場合
+
+自由探索で `bestmove` だけが返った場合は、同じ履歴・節点上限で `saku/build/measure` を実行する。上限を消費し、完了深さ0、内部の初期値0、同じ合法手1手だけを返したときに限り、`kind: "incomplete"` として保存する。完了反復の `depth` と `nodes` は0、`score` は `null`、`pv` は空。評価値の学習や強い優劣ラベルには使わない。情報の欠落を直接探索で再現できない場合、指定手の場合、主変化が途中で壊れた場合は従来どおり失敗とする。
