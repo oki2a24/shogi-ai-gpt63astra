@@ -33,3 +33,30 @@ python3 -B "$ev/dataset.py" "$work"
 deaf68477ec41e745e684d7f408d48941e3c80b61bde914b40795a22ba3ce2c2  deep
 42a3962da24a8465ed77a5a926480b309b0dc00af22755b1ef22c83abd36f22d  valid
 ```
+
+## 判定と再学習
+
+**開発対局には深い版Bを1本だけ残す。** 事前条件の「浅い版よりも小さい」を満たした。一方、元の朔1.0より0.000170大きく、予測誤差から棋力向上は確認できない。探索の手順や候補順は元のまま、学習した整数係数だけを差し替える。
+
+| 係数 | 全体 | 先手 | 後手 | 40手未満 | 40〜89手 | 90手以降 |
+|---|---:|---:|---:|---:|---:|---:|
+| 朔1.0 | 0.5164986 | 0.5161716 | 0.5168280 | 0.5832854 | 0.5062834 | 0.4573021 |
+| [浅い版](shallow.inc) | 0.5171351 | 0.5166987 | 0.5175749 | 0.5847374 | 0.5068300 | 0.4571409 |
+| [深い版](deep.inc) | 0.5166684 | 0.5163080 | 0.5170316 | 0.5838044 | 0.5062478 | 0.4574902 |
+
+[初期化の差分](fit.patch)は作業先のみに適用する。[学習中の浅い版](shallow.log)・[深い版](deep.log)は0が更新前、1〜4が各周、−1が最終整数係数。[元の学習器での再検査](check.log)は0が係数ゼロ、−1から順に朔1.0、浅い版、深い版。上の手順で生成した入力を使う。
+
+```sh
+sh "$ev/build.sh" "$work"
+for name in shallow deep; do
+  cat "$work/$name" "$work/valid" | "$work/fit" 4 .79 0 .40 > "$work/$name.inc" 2> "$work/$name.log"
+  cmp "$work/$name.inc" "$ev/$name.inc"
+  cmp "$work/$name.log" "$ev/$name.log"
+done
+"$work/saku/build/fit" 0 0 0 "$work/saku/src/patterns.inc" "$work/shallow.inc" "$work/deep.inc" < "$work/valid" 2> "$work/check.log"
+cmp "$work/check.log" "$ev/check.log"
+sh "$ev/candidate.sh" "$work/trial"
+shasum -a 256 "$work/trial/Saku-B"
+```
+
+試作名は `Saku experiment B`。今回の実行ファイルのSHA-256は `aa9410474036934e10d1e77f7eba3eb2cbd5cec603a423a3d40818d83503d581`。第4回時点で正式版の判定はしていない。

@@ -1,0 +1,9 @@
+--- fit.cpp
++++ fit.cpp
+@@ -89,4 +89,6 @@
+     Weights w{},sum{},grad{},avg{};
++    // 追加学習のみ朔1.0から始め、比較用の0周モードは変更しない。
++    if(loops)std::copy_n(params,width,w.begin());
+     report(0,w);
+     if(loops==0){
+         for(int i=4;i<argc;i++){
