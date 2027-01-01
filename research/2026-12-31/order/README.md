@@ -25,3 +25,12 @@ python3 -B "$order/test_holdout.py"
 python3 -B "$order/holdout.py" > "$work/plan.jsonl"
 shasum -a 256 "$work/games" "$work/plan.jsonl"
 ```
+
+## 優先表からの学習
+
+[table.py](table.py) は第3回の候補比較と優先表の識別値を固定し、検査局を読み込まずに [order.inc](order.inc) を生成する。添字は打ちなら9、移動なら0を起点に、自玉の距離区分×3と敵玉の距離区分を加える。距離区分は近い順に0〜2。142対中、区分が異なる114対が寄与した。上記の変数を使い、次の手順で再計算する。
+
+```sh
+python3 -B "$order/test_table.py"
+python3 -B "$order/table.py" | cmp - "$order/order.inc"
+```
