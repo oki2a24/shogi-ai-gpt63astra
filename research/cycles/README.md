@@ -26,7 +26,7 @@ python3 -B research/cycles/cycle.py pilot 記録.jsonl 先頭番号 候補パス
 
 ## 新版の判定と基準の切り替え
 
-毎回最初にリポジトリ直下で次を実行する。現行版を開発の起点と対局相手に使う。番号付きの最新の実験記録から未完の段階を再開する。[第1回](001/README.md)は終了し、第2回は開始258〜265から。
+毎回最初にリポジトリ直下で次を実行する。現行版を開発の起点と対局相手に使う。番号付きの最新の実験記録から未完の段階を再開する。[第2回](002/README.md)は終了し、第3回は開始266〜273から。
 
 ```sh
 python3 -B research/cycles/release.py
@@ -48,8 +48,8 @@ python3 -B research/cycles/release.py
 新規実験では次の入口を使う。下の例では実験ディレクトリと候補実行ファイルを用意しておく。初回は16局まで、以降も1回につき最初の未完条件だけを指定局数まで実行する。局数指定を省くと保存済みの分だけ再検査する。
 
 ```sh
-python3 -B research/cycles/release.py --trial research/cycles/002 \
-  --first 258 --candidate "$work/Saku" --games 16
+python3 -B research/cycles/release.py --trial research/cycles/003 \
+  --first 266 --candidate "$work/Saku" --games 16
 ```
 
 - 予備戦は従来の games.jsonl を利用する。既存集合を使い切ったら実験内の pilot.jsonl に新しい8開始を用意する。開発は dev1.jsonl・dev2.jsonl、本判定は main.jsonl。各行に index、family、opening を含めて8戦型を均等に巡回する。凪・響は本判定の先頭64開始を使う。
