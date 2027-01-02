@@ -21,6 +21,12 @@ def reserved():
             seen.add(sample.identity(sample.replay(words[:n])[0]))
     roots = [here.parent/'2026-12-31/matches/games', here.parent/'2027-01-02']
     roots.extend(here/f'{i:03d}' for i in range(1,10))
+    seen.update(_played(roots))
+    return seen
+
+
+def _played(roots):
+    sample = openings.sample
     for path in sorted(p for root in roots for p in root.rglob('*.jsonl')):
         with path.open() as file:
             for line in file:
@@ -33,20 +39,37 @@ def reserved():
                     if move in ('win','resign'):
                         break
                     pos = pos.play(move)
-                    seen.add(sample.identity(pos))
-    return seen
+                    yield sample.identity(pos)
 
 
 def draw():
     """各戦型で両端の歩の組を巡回し、分岐後の5局面を予約する。"""
-    seen = reserved()
+    yield from _select(reserved(), 418, 32, '20270102/')
+
+
+def pilots():
+    """第11回後の未使用開始を確認し、予備戦専用の64開始を選ぶ。"""
+    seen = set(_played([here/'010', here/'011']))
+    for row in map(json.loads, (here/'extra.jsonl').read_text().splitlines()):
+        words = row['opening'].split()
+        for n in range(len(words)-4, len(words)+1):
+            pos, _ = openings.sample.replay(words[:n])
+            key = openings.sample.identity(pos)
+            if row['index'] >= 450 and key in seen:
+                raise ValueError(f"開発開始の重複 {row['index']}")
+            seen.add(key)
+    seen.update(reserved())
+    yield from _select(seen, 674, 8, 'pilot11/')
+
+
+def _select(seen, start, count, seed):
     groups = []
     for family, (stem, black, white) in openings.FAMILIES.items():
         pairs = list(product(black,white))
-        random.Random('20270102/'+family).shuffle(pairs)
+        random.Random(seed+family).shuffle(pairs)
         selected = []
         edges = ('1g1f 1c1d','9g9f 9c9d','1g1f 9c9d','9g9f 1c1d')
-        for i in range(32):
+        for i in range(count):
             edge = edges[(i + len(groups)) % 4]
             for first, second in pairs:
                 if set(edge.split()) & set((first+' '+second).split()):
@@ -66,14 +89,15 @@ def draw():
                                      opening=' '.join([prefix,*moves])))
                 pairs.remove((first, second))
                 break
-        if len(selected)!=32:
+        if len(selected)!=count:
             raise ValueError(f'{family}の開始不足')
         groups.append(selected)
     for i, block in enumerate(zip(*groups,strict=True)):
         for j, row in enumerate(block):
-            yield dict(index=418+8*i+j,**row)
+            yield dict(index=start+8*i+j,**row)
 
 
 if __name__ == '__main__':
-    for row in draw():
+    generate = pilots if sys.argv[1:] == ['--pilots'] else draw
+    for row in generate():
         print(json.dumps(row,ensure_ascii=False,separators=(',',':')))

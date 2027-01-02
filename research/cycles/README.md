@@ -107,3 +107,11 @@ python3 -B research/cycles/release.py --trial research/cycles/010 \
 予備戦は394〜417を8開始ずつ使う。開発以降は[追加256開始](extra.jsonl)を先頭から未使用分だけ割り当てる。最初の通過案が最後まで進む場合は418〜449、450〜481、482〜673を順に dev1、dev2、main に使う。途中終了時も対局済みの開始は戻さない。後続候補の割当前に新しい棋譜との合流を再確認する。
 
 [生成器](extra.py)は第9回までの棋譜と旧集合を参照し、既存の駒組みに端歩を加える。8戦型各32開始で、先後の端歩4通りを各戦型で8回ずつ使う。枝元から開始までの5局面について手順前後・左右反転を含む重複を除いた。共通の駒組みは残るため、未知の戦型への強さは別途検証する。再現検査は `python3 -B -m unittest discover -s research/cycles`。
+
+### 第11回後の割り当て
+
+394〜449は使用済み。450〜673の224開始を開発以降に残し、[予備専用の64開始](pilots.jsonl)を674から8件ずつ使う。生成は `python3 -B research/cycles/extra.py --pilots`。新規の実験ディレクトリに該当する8行を pilot.jsonl として事前にコミットする。旧集合専用の cycle.py pilot に代わり、次のように実行する。次の組は開始番号を8増やし、別の実験ディレクトリを使う。
+
+```sh
+python3 -B research/cycles/release.py --trial "$trial" --first 674 --candidate "$candidate" --games 16
+```

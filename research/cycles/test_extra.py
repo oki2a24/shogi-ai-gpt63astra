@@ -33,3 +33,25 @@ class ExtraTest(unittest.TestCase):
                 mirror = frozenset(((10-x,y),v) for (x,y),v in pos.board.items())
                 seen.add((pos.turn,mirror,frozenset(pos.hand.items())))
             self.assertFalse(pos.checked() or pos.declare() or pos.lost())
+
+    def test_pilots(self):
+        """追加予備戦の全開始を再現し、開発用の残数も検証する。"""
+        # why: 予備の補充で将来の開発・本判定の枝元を消費しない。
+        rows = list(extra.pilots())
+        self.assertEqual([r['index'] for r in rows], list(range(674,738)))
+        self.assertEqual([r['family'] for r in rows], list(extra.openings.FAMILIES)*8)
+        saved = (extra.here / "pilots.jsonl").read_text().splitlines()
+        self.assertTrue(rows == list(map(json.loads, saved)))
+        prior = (extra.here / 'extra.jsonl').read_text().splitlines()
+        seen = set()
+        for row in list(map(json.loads, prior)) + rows:
+            words = row['opening'].split()
+            self.assertEqual(row['branch'].split(), words[:-4])
+            for n in range(len(words)-4, len(words)+1):
+                pos, repeated = extra.openings.sample.replay(words[:n])
+                self.assertFalse(repeated)
+                self.assertTrue(pos.key() not in seen, row['index'])
+                seen.add(pos.key())
+                mirror = frozenset(((10-x,y),v) for (x,y),v in pos.board.items())
+                seen.add((pos.turn,mirror,frozenset(pos.hand.items())))
+            self.assertFalse(pos.checked() or pos.declare() or pos.lost())
