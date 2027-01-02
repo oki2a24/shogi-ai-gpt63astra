@@ -98,7 +98,7 @@ def player(binary, name, mode):
                 if line.startswith('info depth '):
                     fields = line.split()
                     depth = int(fields[2])
-                    if mode == 'nodes' and int(fields[4]) > NODES:
+                    if mode == 'nodes' and int(fields[fields.index('nodes')+1]) > NODES:
                         raise ValueError('節点上限超過')
             # 審判が保存する小数3桁と時間切れ判定の境界を一致させる。
             elapsed = ((time.monotonic_ns()-begin)//1000)/1000

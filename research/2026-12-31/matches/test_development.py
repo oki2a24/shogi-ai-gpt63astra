@@ -113,3 +113,25 @@ with open(__file__[:-4]+'sent', 'w') as f:
         records[0].update(moves=[], reason='timeout', winner=1)
         path.write_text(''.join(json.dumps(r)+'\n' for r in records))
         self.assertRaises(ValueError, dev.require_pass, self.folder)
+
+
+class NodeOrderTest(unittest.TestCase):
+    """エンジンごとに異なるUSI報告の語順を検査する。"""
+
+    def test_time_before_nodes(self):
+        """時間が節点数より先でも上限超過を検出する。"""
+        # why: 響と凪の報告では5番目が経過時間で、節点数はその後に現れる。
+        with tempfile.TemporaryDirectory() as folder:
+            binary = Path(folder)/'fake'
+            binary.write_text("""#!/usr/bin/env python3
+import sys
+for line in sys.stdin:
+    if line.strip() == 'usi': print('id name Trial', 'usiok', sep=chr(10), flush=True)
+    if line.strip() == 'isready': print('readyok', flush=True)
+    if line.startswith('go '):
+        print('info depth 3 time 1 nodes 160001', 'bestmove 7g7f', sep=chr(10), flush=True)
+    if line.strip() == 'quit': break
+""")
+            binary.chmod(0o700)
+            with dev.player(binary, 'Trial', 'nodes') as choose:
+                self.assertRaisesRegex(ValueError, '節点上限超過', choose, 'position startpos')
