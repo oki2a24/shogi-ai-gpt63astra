@@ -26,8 +26,13 @@ def reserved():
 
 
 def _played(roots):
+    return played_files(p for root in roots for p in root.rglob('*.jsonl'))
+
+
+def played_files(paths):
+    """指定した棋譜の序盤28手までを左右反転込みで返す。"""
     sample = openings.sample
-    for path in sorted(p for root in roots for p in root.rglob('*.jsonl')):
+    for path in sorted(paths):
         with path.open() as file:
             for line in file:
                 row = json.loads(line)
