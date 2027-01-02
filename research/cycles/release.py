@@ -129,7 +129,7 @@ def stage_plan(stage, rows, binaries, names):
     return plan, groups
 
 
-def advance(folder, candidate, first, batch, base, target, baseline):
+def advance(folder, candidate, first, batch, base, target, baseline, *, pilot_only=False):
     """予備から順に再検査し、未完の最初の条件だけを実行する。"""
     binaries = [candidate, baseline]
     pilot = folder/'pilot.jsonl'
@@ -174,6 +174,8 @@ def advance(folder, candidate, first, batch, base, target, baseline):
         verdict = judge(stage, groups, games)
         points = sum(.5 if g['winner'] is None else g['winner'] == g['candidate'] for g in games)
         print(stage, verdict, f'{len(games)}/{len(plan)}局', points, '点')
+        if pilot_only:
+            return verdict
         if verdict != '通過':
             return
         if stage == 'dev2-nodes':
