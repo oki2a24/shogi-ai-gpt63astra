@@ -101,3 +101,17 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(release.candidate_name('Saku 1.0', None), 'Saku 1.1')
         with self.assertRaises(ValueError):
             release.candidate_name('Example 2.0', None)
+
+
+class ReplayTest(unittest.TestCase):
+    """登録後の棋譜再検査に限り旧版を選べる。"""
+
+    def test_previous(self):
+        """過去の比較相手を登録名で復元する。"""
+        # why: 世代交代で同じ棋譜の検証相手が変わるとハッシュ照合できない。
+        lines = ['1.0', 'Saku 1.1\tsaku-1.1/Saku', 'Other\tother/Other']
+        for name, path in [('Saku 1.0','saku/Saku'),('Saku 1.1','saku-1.1/Saku')]:
+            self.assertEqual(release.replay_base(lines, name, 0), (name,release.cycle.ROOT/path))
+        for name, games in [('Saku 1.0',16), ('不明',0)]:
+            with self.assertRaises(ValueError):
+                release.replay_base(lines, name, games)

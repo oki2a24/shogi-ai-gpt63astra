@@ -16,10 +16,10 @@ d63562fの開発1組目は時計33/64点（95%区間41.41〜61.72%）、16万節
 
 ## 正式候補の固定
 
-`sh research/cycles/012/build.sh "$work" b` で7e4090fから再構築し、作業先のsakuで [SHA256SUMS](b/SHA256SUMS) と照合する。変更は静的評価の打ち切り余裕108→132と試作名のみ。候補と基準の対局は次のコマンド。実行時だけ末尾に --games と局数を付ける。
+`sh research/cycles/012/build.sh "$work" b` で7e4090fから再構築し、作業先のsakuで [SHA256SUMS](b/SHA256SUMS) と照合する。変更は静的評価の打ち切り余裕108→132と試作名のみ。候補と基準の対局は次のコマンド。登録後は再生専用とする。
 
 ```sh
-python3 -B research/cycles/release.py --trial research/cycles/012/b --first 682 --candidate "$work/saku/Saku"
+python3 -B research/cycles/release.py --trial research/cycles/012/b --first 682 --candidate saku-1.1/Saku --replay-base 'Saku 1.0'
 ```
 
 [生成器](main.py)で514〜673に738〜769を補充した。各戦型24開始。上限は本判定384局、共通条件通過時のみ凪・響各128局。予備戦専用698〜737は維持する。

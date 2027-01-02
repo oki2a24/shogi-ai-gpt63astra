@@ -50,6 +50,17 @@ def baseline(lines):
     return name, path
 
 
+def replay_base(lines, name, games):
+    """登録済みの旧基準を再生専用に選ぶ。"""
+    if games:
+        raise ValueError('旧基準での新規対局はできません')
+    for end in range(1, len(lines)+1):
+        entry = baseline(lines[:end])
+        if entry[0] == name:
+            return entry
+    raise ValueError('未登録の比較基準です')
+
+
 def candidate_name(base, requested):
     """候補名の明示を優先し、従来の朔だけ省略時の連番を補う。"""
     if requested is None:
@@ -178,8 +189,17 @@ def main():
     parser.add_argument('--candidate', type=Path)
     parser.add_argument('--first', type=int)
     parser.add_argument('--games', type=int, default=0)
+    parser.add_argument('--replay-base', help='再検査に使う登録済みの比較基準名')
     args = parser.parse_args()
-    base, binary = baseline(registry())
+    lines = registry()
+    base, binary = baseline(lines)
+    if args.replay_base is not None:
+        if not args.trial:
+            parser.error('再生する実験を指定してください')
+        try:
+            base, binary = replay_base(lines, args.replay_base, args.games)
+        except ValueError as error:
+            parser.error(str(error))
     print('比較基準', base, binary)
     if not args.trial and (args.games or args.candidate or args.first is not None or args.name is not None):
         parser.error('実験ディレクトリを指定してください')
