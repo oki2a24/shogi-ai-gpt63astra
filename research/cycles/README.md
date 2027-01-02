@@ -64,7 +64,7 @@ python3 -B research/cycles/cycle.py pilot 記録.jsonl 先頭番号 候補パス
 
 ## 新版の判定と基準の切り替え
 
-毎回最初にリポジトリ直下で次を実行する。表示された基準を対局相手に使う。番号付きの最新の実験記録から未完の段階を再開する。[第7回](007/README.md)は歩打ちの3案を予備戦で打ち切った。第8回は開発元を再選定し、新規対局は開始346以降を使う。
+毎回最初にリポジトリ直下で次を実行する。表示された基準を対局相手に使う。番号付きの最新の実験記録から未完の段階を再開する。[第8回](008/README.md)から[第9回](009/README.md)まで同じ活動枠で継続した。第9回は開発1組目で打ち切り。新規対局は394以降を使う。
 
 ```sh
 python3 -B research/cycles/release.py
@@ -86,8 +86,8 @@ python3 -B research/cycles/release.py
 新規実験では次の入口を使う。下の例では実験ディレクトリと候補実行ファイルを用意しておく。初回は16局まで、以降も1回につき最初の未完条件だけを指定局数まで実行する。局数指定を省くと保存済みの分だけ再検査する。
 
 ```sh
-python3 -B research/cycles/release.py --trial research/cycles/008 \
-  --first 346 --name "$candidate_name" --candidate "$candidate_binary" --games 16
+python3 -B research/cycles/release.py --trial research/cycles/010 \
+  --first 394 --name "$candidate_name" --candidate "$candidate_binary" --games 16
 ```
 
 - candidate_name は候補の USI 応答 id name の値。朔の連番だけは省略できる。比較基準や凪・響の固定対戦相手とは異なる名前・バイナリを用意する。
