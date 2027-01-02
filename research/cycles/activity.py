@@ -52,12 +52,12 @@ def run(path, jobs, task, reason=None):
                 with path.open('a') as log:
                     print(json.dumps(interval),file=log)
                 waits.append(interval)
-            if result == '通過':
+            if result in ('通過','継続'):
                 passed.append(str(job[0]))
-            elif result != '打ち切り':
+            elif result not in ('打ち切り','保留'):
                 raise ValueError(f'予備の再検査が必要 {job[0]}')
         if passed:
-            task = '開発へ ' + ' '.join(passed)
+            task = '次の未完条件へ ' + ' '.join(passed)
         return cycle.finish(begin,now(),waits,task,reason)
 
 

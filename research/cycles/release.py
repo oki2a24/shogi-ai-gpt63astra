@@ -145,12 +145,14 @@ def advance(folder, candidate, first, batch, base, target, baseline, *, pilot_on
     rows = []
     for stage in STAGES:
         if stage != 'pilot':
+            if pilot_only:
+                batch = 0
             split = stage.split('-')[0] if stage.startswith('dev') else 'main'
             if stage in ('dev1-clock', 'dev2-clock', 'main'):
                 source = folder/(split+'.jsonl')
                 if not source.exists():
                     print('開始集合を固定', source)
-                    return
+                    return '通過' if stage == 'dev1-clock' else '継続'
                 rows = list(map(json.loads, source.read_text().splitlines()))
                 for row in rows:
                     if row['index'] in used or row['opening'] in openings:
@@ -174,13 +176,14 @@ def advance(folder, candidate, first, batch, base, target, baseline, *, pilot_on
         verdict = judge(stage, groups, games)
         points = sum(.5 if g['winner'] is None else g['winner'] == g['candidate'] for g in games)
         print(stage, verdict, f'{len(games)}/{len(plan)}局', points, '点')
-        if pilot_only:
-            return verdict
         if verdict != '通過':
-            return
+            if stage != 'pilot' and verdict == '未完':
+                return '継続'
+            return verdict
         if stage == 'dev2-nodes':
             print('正式候補を固定', target, next(iter(plan.values()))['hashes'][0])
     print('対局通過。回帰試験・版別登録を確認', target)
+    return '継続'
 
 
 def main():

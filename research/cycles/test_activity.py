@@ -61,3 +61,19 @@ class SessionTest(unittest.TestCase):
                                      Path('B'),pilot_only=True)
         self.assertEqual(result,'通過')
         player.assert_called_once()
+
+    def test_already_rejected(self):
+        """開発済みの候補は後続の判定まで再生し再投入を防ぐ。"""
+        # why: 予備で勝ったが開発で負けた候補を次の開発先に戻さない。
+        import release
+        folder = self.log.parent
+        (folder/'dev1.jsonl').write_text('')
+        with patch.object(release.cycle,'schedule',return_value={}), patch.object(
+                release.cycle,'run',return_value=[]) as play, patch.object(
+                release,'judge',side_effect=['通過','打ち切り']), patch.object(
+                release,'stage_plan',return_value=({},[])):
+            result = release.advance(folder,Path('A'),722,16,'Saku 1.1','Saku 1.2',
+                                     Path('B'),pilot_only=True)
+        self.assertEqual(result,'打ち切り')
+        self.assertEqual(play.call_count,2)
+        self.assertTrue(all(call.args[3] is False for call in play.call_args_list))
