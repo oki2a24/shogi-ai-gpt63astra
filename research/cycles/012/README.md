@@ -35,3 +35,9 @@ python3 -B research/cycles/release.py --trial research/cycles/012/b --first 682 
 | [響1.0](b/hibiki-games.jsonl) | 79 | 47 | 2 | 62.50% | 55.86〜68.75% |
 
 対局条件を通過。朔戦で手数上限をすべて敗戦と仮定すると54.17%。長い持ち時間、定跡あり、固定節点での向上は未確認。正式登録には回帰試験を要する。
+
+## 2027年1月2日　朔1.1登録
+
+朔1.0を保存し、[朔1.1](../../../saku-1.1/README.md)を別途登録。ソースは7e4090fと39c57c1の試作B、識別値は26d6922の記録と一致。全12版の make test、詰み・反復・宣言・打ち歩詰め、USIと実時計を確認。独立審判（akatsuki/tests/compare.py の ROOT を saku-1.1 に指定）で b 配下の全対局132,684局面、10,728,292合法手が一致。待機1798883522〜1798883539、1798883545〜1798883733。ShogiHomeのGUI操作は未実施。
+
+旧版の実行ファイル d9b612396d3363a816ba9adbe7857aab34f9e33ad0bcbbcf6e89ccba3d35fa3e、ZIP 3b1595797626ceefb33e63586aecb253126e7c7cc8f6ebf2c6b19c16ae719ba3 は不変。新版のローカルZIP 03dfc0bdf7435604ca6433d78419df1a1e11fdbaae6a7b4d6c46915c1bbc811d は展開した実行ファイルを照合した。総合順位は未確定。
