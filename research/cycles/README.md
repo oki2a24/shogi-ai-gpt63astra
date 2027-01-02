@@ -60,7 +60,7 @@ python3 -B research/cycles/cycle.py pilot 記録.jsonl 先頭番号 候補パス
 
 ## 新版の判定と基準の切り替え
 
-毎回最初にリポジトリ直下で次を実行する。現行版を開発の起点と対局相手に使う。番号付きの最新の実験記録から未完の段階を再開する。[第4回](004/README.md)は3案の検査を終了し、第5回は開始298以降を使う。
+毎回最初にリポジトリ直下で次を実行する。現行版を開発の起点と対局相手に使う。番号付きの最新の実験記録から未完の段階を再開する。[第5回](005/README.md)は速度選別で終了し、第6回は未使用の開始298以降を使う。
 
 ```sh
 python3 -B research/cycles/release.py
@@ -82,7 +82,7 @@ python3 -B research/cycles/release.py
 新規実験では次の入口を使う。下の例では実験ディレクトリと候補実行ファイルを用意しておく。初回は16局まで、以降も1回につき最初の未完条件だけを指定局数まで実行する。局数指定を省くと保存済みの分だけ再検査する。
 
 ```sh
-python3 -B research/cycles/release.py --trial research/cycles/005 \
+python3 -B research/cycles/release.py --trial research/cycles/006 \
   --first 298 --candidate "$work/Saku" --games 16
 ```
 
