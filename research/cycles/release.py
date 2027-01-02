@@ -3,6 +3,7 @@ import argparse
 import fcntl
 from hashlib import sha256
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -25,10 +26,48 @@ def versions(lines):
     return lines[-1], f'1.{len(lines)}'
 
 
-def current():
-    """登録コミットが完了した版を基準にする。"""
+def registry():
+    """登録コミットが完了した履歴を読む。"""
     data = subprocess.check_output(['git', 'show', 'HEAD:'+REGISTRY], cwd=cycle.ROOT)
-    return versions(data.decode().splitlines())
+    return data.decode().splitlines()
+
+
+def baseline(lines):
+    """従来の朔の連番と、USI名・相対パスによる登録を読む。"""
+    split = next((i for i, row in enumerate(lines) if '\t' in row), len(lines))
+    version, _ = versions(lines[:split])
+    name = 'Saku '+version
+    path = cycle.ROOT/('saku' if version == '1.0' else 'saku-'+version)/'Saku'
+    seen = {'Saku '+v for v in lines[:split]}
+    for row in lines[split:]:
+        name, relative = row.split('\t')
+        path = cycle.ROOT/relative
+        if (not name.strip() or name != name.strip() or name in seen or not relative
+                or Path(relative).is_absolute() or '..' in Path(relative).parts
+                or not path.resolve().is_relative_to(cycle.ROOT.resolve())):
+            raise ValueError(f'登録名または実行パスが不正 {row}')
+        seen.add(name)
+    return name, path
+
+
+def candidate_name(base, requested):
+    """候補名の明示を優先し、従来の朔だけ省略時の連番を補う。"""
+    if requested is None:
+        match = re.fullmatch(r'Saku 1\.(\d+)', base)
+        if not match:
+            raise ValueError('--name で候補のUSI名を指定してください')
+        return f'Saku 1.{int(match[1])+1}'
+    if not requested.strip() or not requested.isprintable() or requested == base:
+        raise ValueError('候補には基準と異なるUSI名が必要')
+    return requested
+
+
+def current():
+    """従来の呼び出しには朔の版番号を返し、別系統では候補を未指定とする。"""
+    lines = registry()
+    if any('\t' in row for row in lines):
+        return baseline(lines)[0], None
+    return versions(lines)
 
 
 def judge(stage, groups, games):
@@ -79,12 +118,16 @@ def stage_plan(stage, rows, binaries, names):
     return plan, groups
 
 
-def advance(folder, candidate, first, batch, base, target):
+def advance(folder, candidate, first, batch, base, target, baseline):
     """予備から順に再検査し、未完の最初の条件だけを実行する。"""
-    baseline = cycle.ROOT/('saku' if base == '1.0' else 'saku-'+base)/'Saku'
     binaries = [candidate, baseline]
     pilot = folder/'pilot.jsonl'
     plan = cycle.schedule(first, binaries, pilot if pilot.exists() else cycle.STARTS)
+    pilot_player = cycle.play
+    if not (re.fullmatch(r'Saku 1\.\d+', base) and re.fullmatch(r'Saku 1\.\d+', target)):
+        pilot_player = play
+        for meta in plan.values():
+            meta.update(names=[target, base], mode='clock')
     groups = []
     used = {i for i, _ in plan}
     openings = {r['opening'] for r in plan.values()}
@@ -104,18 +147,18 @@ def advance(folder, candidate, first, batch, base, target):
                     used.add(row['index'])
                     openings.add(row['opening'])
             opponent = baseline
-            name = 'Saku '+base
+            name = base
             if stage in ('nagi', 'hibiki'):
                 opponent = cycle.ROOT/stage/stage.title()
                 name = stage.title()+' 1.0'
             binaries = [candidate, opponent]
             subset = rows[:64] if stage in ('nagi', 'hibiki') else rows
-            plan, groups = stage_plan(stage, subset, binaries, ['Saku '+target, name])
+            plan, groups = stage_plan(stage, subset, binaries, [target, name])
         path = folder/('games.jsonl' if stage == 'pilot' else stage+'-games.jsonl')
         games = cycle.run(path, plan, binaries, False, batch=0)
         if len(games) < len(plan) and batch:
             games = cycle.run(path, plan, binaries, True, batch=batch,
-                              player=cycle.play if stage == 'pilot' else play)
+                              player=pilot_player if stage == 'pilot' else play)
             batch = 0
         verdict = judge(stage, groups, games)
         points = sum(.5 if g['winner'] is None else g['winner'] == g['candidate'] for g in games)
@@ -131,20 +174,26 @@ def main():
     """引数なしで基準を表示し、候補指定時は最大指定局数を進める。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--trial', type=Path)
+    parser.add_argument('--name', help='候補がUSIで返す id name の値')
     parser.add_argument('--candidate', type=Path)
     parser.add_argument('--first', type=int)
     parser.add_argument('--games', type=int, default=0)
     args = parser.parse_args()
-    base, target = current()
-    print('現行版', base, '次の版', target)
-    if not args.trial and (args.games or args.candidate or args.first is not None):
+    base, binary = baseline(registry())
+    print('比較基準', base, binary)
+    if not args.trial and (args.games or args.candidate or args.first is not None or args.name is not None):
         parser.error('実験ディレクトリを指定してください')
     if args.trial:
         if not args.candidate or args.first is None or args.games < 0:
             parser.error('候補・開始番号・非負の局数が必要')
+        try:
+            target = candidate_name(base, args.name)
+        except ValueError as error:
+            parser.error(str(error))
+        print('候補', target)
         with cycle.STARTS.open() as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            advance(args.trial, args.candidate, args.first, args.games, base, target)
+            advance(args.trial, args.candidate, args.first, args.games, base, target, binary)
 
 
 if __name__ == '__main__':

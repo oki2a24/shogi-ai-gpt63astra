@@ -83,3 +83,21 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(release.judge('nagi', groups, games), '通過')
         games[0]['winner'] = 1
         self.assertEqual(release.judge('hibiki', groups, games), '打ち切り')
+
+    def test_independent_engine(self):
+        """別系統が採用された後はその名前と実行パスで比較する。"""
+        # why: 朔の連番を付けなくても新しい最強版を引き継げるようにする。
+        name, path = release.baseline(['1.0', 'Example 2.0\texample/Example'])
+        self.assertEqual(name, 'Example 2.0')
+        self.assertEqual(path, release.cycle.ROOT/'example/Example')
+        self.assertEqual(release.baseline(['1.0'])[0], 'Saku 1.0')
+        with self.assertRaises(ValueError):
+            release.baseline(['1.0', 'Other\t../outside'])
+
+    def test_candidate_identity(self):
+        """別名の候補を指定でき、朔の従来の呼び出しも維持する。"""
+        # why: 試作を一律に朔の次版と呼んで対局を拒否するのを防ぐ。
+        self.assertEqual(release.candidate_name('Saku 1.0', 'Example 2.0'), 'Example 2.0')
+        self.assertEqual(release.candidate_name('Saku 1.0', None), 'Saku 1.1')
+        with self.assertRaises(ValueError):
+            release.candidate_name('Example 2.0', None)
