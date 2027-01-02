@@ -1,0 +1,12 @@
+80000 初期 P*2c 11 cp -122 pv P*2c 2d4d 4c4d B*9f R*2h B*7e 8d8b 4i3i 2h2e+ 7e5c+ 6a6b
+80000 初期 P*2h 12 cp 179 pv P*2h 8i7g 2h2i+ P*8e 8d6d 2d2i N*5e 8h7h P*2h 2i2h 5e6g+ 7h6g
+80000 初期 全候補 10 cp 24 pv 8d8h+ 7i8h 4d8h+ 4i5i S*7h 2d8d 8h8i 8d8a+ 7h6g 5h4i 8i9i 8a9a
+80000 継続 P*2c 12 cp -206 pv P*2c 2d4d 8d4d B*3e R*2h 3e4d 4c4d 4i3i 2h2d+ B*1f 7a7b 5h6i
+80000 継続 P*2h 12 cp 159 pv P*2h B*7g 2h2i+ 2d2i 6a5b P*8g 8d6d 8h7h 4d7g+ 7h7g B*4e B*6f
+80000 継続 全候補 10 cp 76 pv 8d8h+ 7i8h 4d8h+ 4i5i 7a7b 2d8d P*8g 8d8b+ 8h9i 8b9a 9i8i
+600000 初期 P*2c 16 cp -100 pv P*2c 2d4d 8d4d B*3e 4d3d 3e5c+ 7a6b 5c8f R*2h 4i3i 2h2d+ B*1f 3d8d P*8e 8d7d 8h7g
+600000 初期 P*2h 17 cp 23 pv P*2h B*7g 2h2i+ 7g4d 8d4d 2d2i P*8f B*7g B*3c 7g8f 6a5b P*2d N*5e 8f7g 4d6d 8h7h 5e6g+ 7h6g
+600000 初期 全候補 14 cp 6 pv 4d8h+ 2d8d 8h7i 4i5i 7a7b P*8b P*8c 8d8f P*2f B*7e 2f2g+ 8b8a+ S*7h 7e5c+
+600000 継続 P*2c 16 cp -236 pv P*2c 2d4d 4c4d B*1f 6a5a P*8e 8d8b B*4c R*2h 4i3i 2h2f+ 4c6e+ 2f3e 8i7g P*3h 3i3h
+600000 継続 P*2h 16 cp 229 pv P*2h B*7g 2h2i+ 7g4d 4c4d 2d2i 6a5b P*8e 8d8e 8i7g 8e8f P*8g 8f8b B*6e B*4c 6e4c+ 5b4c
+600000 継続 全候補 15 cp 84 pv P*2h B*7g 2h2i+ 7g4d 8d4d 2d2i P*8f B*5e N*8g 8h7h 8g9i+ 5e9i L*2c 9i4d 4c4d
