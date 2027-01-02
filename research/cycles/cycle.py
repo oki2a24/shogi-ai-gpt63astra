@@ -26,6 +26,26 @@ def remaining(start, now, waiting):
     return max(0, 1200-(now-start-waiting))
 
 
+def finish(start, now, waits, task, reason):
+    """待機区間の和を除き、継続が必要なら終了コード3を返す。"""
+    end = start
+    waiting = 0
+    for a, b in sorted(waits):
+        if not start <= a <= b <= now:
+            raise ValueError('待機区間が活動枠外か逆順です')
+        waiting += max(0, b-max(a, end))
+        end = max(end, b)
+    left = remaining(start, now, waiting)
+    if not task.strip() or (reason is not None and not reason.strip()):
+        raise ValueError('再開先や例外理由を空白にできません')
+    print(f'活動{now-start-waiting}秒 待機{waiting}秒 残り{left}秒')
+    if left > 180 and reason is None:
+        print('継続', task)
+        return 3
+    print('終了記録へ', reason or '残り3分以内', '再開先', task)
+    return 0
+
+
 def verdict(games):
     """先後が揃い、候補が無反則で勝ち越した場合だけ次段へ進める。"""
     if len(games) != 16:
@@ -103,12 +123,22 @@ def main():
     budget = actions.add_parser('budget')
     budget.add_argument('start', type=int)
     budget.add_argument('waiting', type=int)
+    check = actions.add_parser('finish')
+    check.add_argument('start', type=int)
+    check.add_argument('--wait', type=int, nargs=2, action='append', default=[])
+    check.add_argument('--next', default='未完条件、独立した小改善、検証環境の順に確認')
+    check.add_argument('--blocked')
     pilot = actions.add_parser('pilot')
     pilot.add_argument('record', type=Path)
     pilot.add_argument('first', type=int)
     pilot.add_argument('binaries', nargs=2, type=Path, metavar='binary')
     pilot.add_argument('--resume', action='store_true')
     args = parser.parse_args()
+    if args.action == 'finish':
+        try:
+            raise SystemExit(finish(args.start, int(time.time()), args.wait, args.next, args.blocked))
+        except ValueError as error:
+            parser.error(str(error))
     if args.action == 'budget':
         print('残り秒', remaining(args.start, int(time.time()), args.waiting))
         return
