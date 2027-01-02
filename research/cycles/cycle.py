@@ -37,11 +37,12 @@ def verdict(games):
     return '開発対局へ' if points > 8 else '打ち切り'
 
 
-def schedule(first, binaries):
+def schedule(first, binaries, starts=STARTS):
     """8戦型の開始と両バイナリの識別値を固定する。"""
-    rows = [r for r in map(json.loads, STARTS.read_text().splitlines())
+    rows = [r for r in map(json.loads, starts.read_text().splitlines())
             if first <= r['index'] < first+8]
-    if len(rows) != 8 or len({r['family'] for r in rows}) != 8:
+    if (len(rows) != 8 or len({r['family'] for r in rows}) != 8
+            or len({r['index'] for r in rows}) != 8 or len({r['opening'] for r in rows}) != 8):
         raise ValueError('8戦型が必要')
     hashes = [sha256(path.read_bytes()).hexdigest() for path in binaries]
     if len(set(hashes)) != 2:
@@ -70,7 +71,7 @@ def validate(game, plan, saved):
     saved[key] = game
 
 
-def run(path, plan, binaries, resume):
+def run(path, plan, binaries, resume, *, player=None, batch=None):
     """1局ごとに原子的に保存し、再開時は未完の側だけ投入する。"""
     saved = {}
     if path.exists():
@@ -78,7 +79,8 @@ def run(path, plan, binaries, resume):
             validate(game, plan, saved)
     if resume:
         with tempfile.TemporaryDirectory(dir=path.parent) as temp, ThreadPoolExecutor(4) as pool:
-            tasks = [pool.submit(play, meta, binaries) for k, meta in plan.items() if k not in saved]
+            pending = [meta for k, meta in plan.items() if k not in saved]
+            tasks = [pool.submit(player or play, meta, binaries) for meta in pending[:batch]]
             for task in as_completed(tasks):
                 validate(task.result(), plan, saved)
                 target = Path(temp)/'games'
@@ -86,6 +88,8 @@ def run(path, plan, binaries, resume):
                                           for k in sorted(saved)))
                 target.replace(path)
     games = list(saved.values())
+    if batch is not None:
+        return games
     wins = sum(g['winner'] == g['candidate'] for g in games)
     draws = sum(g['winner'] is None for g in games)
     print(verdict(games), wins, '勝', len(games)-wins-draws, '敗', draws, '分・未決着',

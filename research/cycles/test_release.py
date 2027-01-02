@@ -1,0 +1,85 @@
+"""世代交代と対局の通過条件を検査する。"""
+import unittest
+import release
+
+
+class ReleaseTest(unittest.TestCase):
+    """世代をまたいでも同じ判定を適用する。"""
+
+    def test_versions(self):
+        """登録履歴の末尾だけを次の基準にする。"""
+        # why: 試作ディレクトリの存在や文字列順で基準が変わるのを防ぐ。
+        self.assertEqual(release.versions(['1.0']), ('1.0', '1.1'))
+        self.assertEqual(release.versions(['1.0', '1.1']), ('1.1', '1.2'))
+        self.assertEqual(release.versions([f'1.{i}' for i in range(10)]), ('1.9', '1.10'))
+        with self.assertRaises(ValueError):
+            release.versions(['1.0', '1.2'])
+
+    def test_gate(self):
+        """対局不足、反則、得点と区間の境界を確認する。"""
+        # why: 主判定の勝ち越しだけで登録してしまうのを防ぐ。
+        groups = [list(range(i*24, (i+1)*24)) for i in range(8)]
+        games = [dict(index=i, candidate=c, winner=c if i < 106 else 1-c,
+                      reason='no_moves') for i in range(192) for c in (0, 1)]
+        self.assertEqual(release.judge('main', groups, games[:-1]), '未完')
+        for g in games:
+            g['winner'] = g['candidate'] if g['index'] % 24 < 13 else 1-g['candidate']
+        self.assertEqual(release.judge('main', groups, games), '打ち切り')
+        for g in games:
+            g['winner'] = g['candidate']
+        self.assertEqual(release.judge('main', groups, games), '通過')
+        games[0].update(reason='time', winner=1)
+        self.assertEqual(release.judge('main', groups, games), '打ち切り')
+
+    def test_switch_on_commit(self):
+        """登録コミットが完了した時だけ基準を切り替える。"""
+        # why: 登録作業中の候補と正式版を取り違えない。
+        from pathlib import Path
+        import subprocess
+        import tempfile
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            registry = root/release.REGISTRY
+            registry.parent.mkdir(parents=True)
+
+            def git(*args):
+                subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.org',
+                                '-c', 'commit.gpgsign=false', *args], cwd=root, check=True)
+
+            git('init', '-q')
+            with patch.object(release.cycle, 'ROOT', root):
+                registry.write_text('1.0\n')
+                git('add', release.REGISTRY)
+                git('commit', '-qm', '初期版')
+                registry.write_text('1.0\n1.1\n')
+                git('add', release.REGISTRY)
+                self.assertEqual(release.current(), ('1.0', '1.1'))
+                git('commit', '-qm', '次版登録')
+                self.assertEqual(release.current(), ('1.1', '1.2'))
+
+    def test_development(self):
+        """節点戦と時計戦の通過条件を区別する。"""
+        # why: 固定節点の負け越しだけで候補を落とさない。
+        groups = [list(range(i*4, (i+1)*4)) for i in range(8)]
+        games = [dict(index=i, candidate=c, winner=1-c, reason='no_moves')
+                 for i in range(32) for c in (0, 1)]
+        self.assertEqual(release.judge('dev1-nodes', groups, games), '通過')
+        self.assertEqual(release.judge('dev1-clock', groups, games), '打ち切り')
+        games[0]['reason'] = 'illegal'
+        self.assertEqual(release.judge('dev1-nodes', groups, games), '打ち切り')
+
+    def test_hold_and_other(self):
+        """本戦は区間下限も必要で、別相手には五分を許す。"""
+        # why: 点推定だけでの採用と、相手別の基準の混同を防ぐ。
+        groups = [list(range(i*24, (i+1)*24)) for i in range(8)]
+        games = [dict(index=i, candidate=c, winner=c if (i%24 < 13 or i in (13, 37)) else 1-c,
+                      reason='no_moves') for i in range(192) for c in (0, 1)]
+        self.assertEqual(release.judge('main', groups, games), '保留')
+        groups = [list(range(i*8, (i+1)*8)) for i in range(8)]
+        games = [dict(index=i, candidate=c, winner=0, reason='no_moves')
+                 for i in range(64) for c in (0, 1)]
+        self.assertEqual(release.judge('nagi', groups, games), '通過')
+        games[0]['winner'] = 1
+        self.assertEqual(release.judge('hibiki', groups, games), '打ち切り')

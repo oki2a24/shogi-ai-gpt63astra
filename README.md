@@ -1,6 +1,6 @@
 # 将棋AI
 
-朔1.0の[継続強化](research/cycles/README.md)は、Macの計算待ちを除き1回20分です。[第1回の結果と次回の開始位置](research/cycles/001/README.md)から再開できます。
+朔1.0の[継続強化](research/cycles/README.md)は、Macの計算待ちを除き1回20分です。[新版の判定と基準の切り替え](research/cycles/README.md#新版の判定と基準の切り替え)を毎回確認してください。
 
 [朔の強化検証](research/2026-12-31/README.md)は、最大9回のうち第5回で終了しました。候補Bは朔1.0との[同時間64局](research/2026-12-31/matches/README.md#第5回の成績)で得点率46.875%となり、継続条件の50%超に届かなかったため、正式版は朔1.0を維持しています。
 
